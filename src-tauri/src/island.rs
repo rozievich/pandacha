@@ -60,9 +60,49 @@ mod imp {
         }
     }
 
+    /// The app the island showed last, so a paused player (YouTube in a browser…) stays in control.
+    static LAST_APP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+    fn app_id(s: &Session) -> String {
+        s.SourceAppUserModelId().map(|h| h.to_string()).unwrap_or_default()
+    }
+
+    /// Which player to show and control. Windows' "current" session is often not the browser
+    /// (e.g. Spotify paused in the background while YouTube plays), so: the one playing now,
+    /// else the one shown before, else Windows' current one, else any.
     fn session() -> windows::core::Result<Session> {
         init();
-        Manager::RequestAsync()?.get()?.GetCurrentSession()
+        let m = Manager::RequestAsync()?.get()?;
+        let last = LAST_APP.lock().map(|l| l.clone()).unwrap_or_default();
+        let mut previous = None;
+        let mut any = None;
+        if let Ok(list) = m.GetSessions() {
+            for i in 0..list.Size().unwrap_or(0) {
+                let Ok(s) = list.GetAt(i) else { continue };
+                let playing = s
+                    .GetPlaybackInfo()
+                    .and_then(|p| p.PlaybackStatus())
+                    .map(|st| st == Status::Playing)
+                    .unwrap_or(false);
+                if playing {
+                    if let Ok(mut l) = LAST_APP.lock() { *l = app_id(&s); }
+                    return Ok(s);
+                }
+                if previous.is_none() && !last.is_empty() && app_id(&s) == last {
+                    previous = Some(s.clone());
+                }
+                if any.is_none() { any = Some(s); }
+            }
+        }
+        let s = match previous {
+            Some(s) => s,
+            None => match m.GetCurrentSession() {
+                Ok(s) => s,
+                Err(e) => any.ok_or(e)?,
+            },
+        };
+        if let Ok(mut l) = LAST_APP.lock() { *l = app_id(&s); }
+        Ok(s)
     }
 
     fn ticks_now() -> i64 {
