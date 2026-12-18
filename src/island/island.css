@@ -61,7 +61,7 @@ body { font: 13px/1.3 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui,
 .day-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #d6d9e0; }
 .weather { white-space: nowrap; }
 .next-prayer { flex: 1; text-align: center; color: #9fe3b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.focus-btn { background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.focus-btn { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .focus-btn:hover { background: rgba(255,255,255,.18); }
 .focus-btn.on { background: #ff8a3d; font-variant-numeric: tabular-nums; }
 .prayers { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #9aa0ab; font-variant-numeric: tabular-nums; }
@@ -75,14 +75,14 @@ body { font: 13px/1.3 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui,
 .ev-title { overflow: hidden; text-overflow: ellipsis; }
 .ev.live .ev-time { color: #ff8a8a; }
 .ev.empty { color: #7d828c; }
-.mini-focus { color: #ffb37d; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini-focus { display: inline-flex; align-items: center; gap: 4px; color: #ffb37d; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* the pet visiting the island */
 .peek { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 46px; height: 22px; border-radius: 23px 23px 6px 6px;
   display: flex; justify-content: center; align-items: center; gap: 7px; cursor: pointer; z-index: 3;
   background: var(--peek, #39a6ff); box-shadow: 0 0 10px var(--peek, #39a6ff); animation: peek-in .5s cubic-bezier(.3,1.6,.5,1); }
 .peek i { width: 6px; height: 8px; border-radius: 50%; background: var(--peek-eye, #eaf6ff); animation: look 3.2s ease-in-out infinite, blink 4.1s infinite; }
-#island.expanded .peek { bottom: 6px; scale: .8; }
+#island.expanded .peek { opacity: 0; pointer-events: none; }
 @keyframes peek-in { from { transform: translate(-50%, 24px); } to { transform: translate(-50%, 0); } }
 @keyframes look { 0%, 100% { translate: 0 0; } 25% { translate: -3px 0; } 55% { translate: 3px 1px; } 75% { translate: 0 -1px; } }
 @keyframes blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 .1; } }
@@ -94,3 +94,27 @@ body { font: 13px/1.3 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui,
 .dust b { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.75); filter: blur(1px);
   animation: puff .8s ease-out forwards; }
 @keyframes puff { from { transform: translate(0, 0) scale(.6); opacity: .9; } to { transform: translate(var(--dx), var(--dy)) scale(1.8); opacity: 0; } }
+
+.ico { width: 13px; height: 13px; flex: none; }
+
+/* the pet: where it is, call it back / send it to the island */
+.pet-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); }
+.pet-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.08); color: var(--pet-c, #39a6ff); }
+.pet-ico svg { width: 16px; height: 16px; }
+.pet-info { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.pet-info b { font-size: 13px; }
+.pet-status { font-size: 11.5px; color: rgba(255,255,255,.55); }
+.pet-status.sad { color: #9fc7ff; }
+.pet-status.angry { color: #ffab7a; }
+.pet-btn { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pet-btn:hover { background: rgba(255,255,255,.2); }
+.pet-btn.primary { background: #fff; color: #000; }
+/* what the pet says from inside the island ("I won't come out!") */
+.pet-toast { position: absolute; left: 50%; transform: translateX(-50%); max-width: 300px; padding: 8px 13px; border-radius: 16px;
+  background: rgba(24,28,40,.96); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 6px 22px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.07);
+  animation: toast-in .25s cubic-bezier(.3,1.5,.5,1); pointer-events: none; text-align: center; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+/* offended: it peeks with its back turned (no eyes) */
+.peek.offended i { opacity: 0; }
+.peek.offended { animation: peek-in .5s cubic-bezier(.3,1.6,.5,1), sulk-bob 2.6s ease-in-out infinite .5s; }
+@keyframes sulk-bob { 50% { transform: translate(-50%, 3px); } }

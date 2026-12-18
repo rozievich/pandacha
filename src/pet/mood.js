@@ -8,9 +8,14 @@
 import { LINES, ACT_LINES } from './lines.js';
 
 const PERSONALITY = {
-  blob: { sadAfter: 12 * 60, sulkAfter: 30 * 60, fedUp: 'sulk', fedUpHold: 40, hurtHold: 25, chatterEvery: [110, 240], wanderEvery: [30, 80] },
-  ghost: { sadAfter: 10 * 60, sulkAfter: 25 * 60, fedUp: 'sulk', fedUpHold: 25, hurtHold: 20, chatterEvery: [90, 200], wanderEvery: [20, 60] },
-  spark: { sadAfter: 8 * 60, sulkAfter: 20 * 60, fedUp: 'angry', fedUpHold: 9, hurtHold: 15, chatterEvery: [80, 180], wanderEvery: [15, 45] },
+  // style: how it shows it is fed up. leaveAfter: hits while upset before it leaves for the island.
+  // grudge: seconds it refuses to come back when called.
+  blob: { sadAfter: 12 * 60, sulkAfter: Infinity, fedUp: 'away', fedUpHold: 40, hurtHold: 25, chatterEvery: [110, 240], wanderEvery: [30, 80],
+    ouchUntil: 2.5, stopUntil: 3.5, hurtUntil: 4.5, leaveAfter: 3, grudge: 3 * 60 },
+  ghost: { sadAfter: 10 * 60, sulkAfter: 25 * 60, fedUp: 'vanish', fedUpHold: 25, hurtHold: 20, chatterEvery: [90, 200], wanderEvery: [20, 60],
+    ouchUntil: 1.5, stopUntil: 2.5, hurtUntil: 2.5, leaveAfter: 3, grudge: 90 },
+  spark: { sadAfter: 8 * 60, sulkAfter: 20 * 60, fedUp: 'angry', fedUpHold: 14, hurtHold: 15, chatterEvery: [80, 180], wanderEvery: [15, 45],
+    ouchUntil: 1.5, stopUntil: 2.5, hurtUntil: 2.5, leaveAfter: 3, grudge: 8 * 60 },
 };
 
 // what each character likes to do when it has nothing to do (NotchIsland-style activities)
@@ -70,26 +75,48 @@ export class Mood {
     return pick(set[key] || LINES.uz.blob[key]);
   }
 
-  /** The user hit (clicked) the pet. Returns what it says. */
+  /**
+   * The user hit (clicked) the pet. Returns what it says.
+   * Bulutcha only gets sad: it turns its back, then says it is hurt and flies away to the island.
+   * Uchqun flares up fast, scolds you, and leaves in a huff (and stays away longer).
+   * Arvohcha goes see-through and slips away from your cursor, then vanishes into the island.
+   */
   hit() {
     this.lonely = 0;
     this.walk = null;
+    this.act = null;
     this.flinch = 0.7;
     this.pets = 0;
     if (this.asleep) { this.asleep = false; this.sore += 1; return this.line('wakeHit'); }
+    const p = this.p;
     const o = this.override?.clip;
-    if (o === 'sulk') { this.override.left = Math.max(this.override.left, 20); return this.line('sulkPoke'); }
-    if (o === 'angry') { this.override.left = Math.max(this.override.left, this.p.fedUpHold); return this.line('angry'); }
+    if (['away', 'angry', 'vanish', 'sulk'].includes(o)) {          // already upset: one hit closer to leaving
+      this.upsetHits = (this.upsetHits || 0) + 1;
+      if (this.upsetHits >= p.leaveAfter) {
+        this.upsetHits = 0; this.sore = 0; this.afterAnger = false;
+        this.override = { clip: o === 'angry' ? 'angry' : o, left: 3 };
+        this.leaving = true;                                           // the main loop sends it off to the island
+        if (o === 'away' || o === 'vanish') this.flinch = 0;
+        return this.line('leave');
+      }
+      this.override.left = Math.max(this.override.left, p.fedUpHold);
+      if (o === 'away' || o === 'vanish') this.flinch = 0;             // keeps its back turned / stays faded
+      if (o === 'vanish') this.dodge = true;
+      return this.line({ away: 'awayPoke', angry: 'angry', vanish: 'vanishPoke', sulk: 'sulkPoke' }[o]);
+    }
     this.sore += 1;
-    if (this.sore < 2.5) return this.line('ouch');
-    if (this.sore < 4.5) return this.line('stop');
-    if (this.sore < 6) {
-      this.override = { clip: 'sad', left: this.p.hurtHold };
+    if (this.sore < p.ouchUntil) return this.line('ouch');
+    if (this.sore < p.stopUntil) return this.line('stop');
+    if (this.sore < p.hurtUntil) {
+      this.override = { clip: 'sad', left: p.hurtHold };
       return this.line('hurt');
     }
-    this.sore = 3;
-    this.override = { clip: this.p.fedUp, left: this.p.fedUpHold };
-    if (this.p.fedUp === 'angry') this.afterAnger = true;   // Uchqun cools down into a sulk
+    this.sore = 2;
+    this.upsetHits = 0;
+    this.override = { clip: p.fedUp, left: p.fedUpHold };
+    if (p.fedUp === 'angry') this.afterAnger = true;                  // Uchqun cools down into a sulk
+    if (p.fedUp === 'away' || p.fedUp === 'vanish') this.flinch = 0;
+    if (p.fedUp === 'vanish') this.dodge = true;
     return this.line('fedUp');
   }
 
@@ -111,7 +138,12 @@ export class Mood {
     this.pets += dt;
     if (this.pets < 1.4) return null;
     this.pets = -4;                       // don't repeat right away
-    const upset = this.sore > 0.5 || ['sad', 'sulk', 'angry'].includes(this.override?.clip);
+    if (this.override?.clip === 'angry' && Math.random() < 0.6) {     // Uchqun: "don't touch me!"
+      this.override.left = Math.max(4, this.override.left - 4);
+      return this.line('sulkPoke');
+    }
+    this.upsetHits = 0;
+    const upset = this.sore > 0.5 || ['sad', 'sulk', 'angry', 'away', 'vanish'].includes(this.override?.clip);
     this.sore = 0;
     this.lonely = 0;
     this.afterAnger = false;
@@ -123,7 +155,7 @@ export class Mood {
   attention() {
     this.lonely = 0;
     this.asleep = false;
-    if (this.override && ['sad', 'sulk'].includes(this.override.clip) && this.character === 'blob') { this.override = null; this.sore = 0; }
+    if (this.override && ['sad', 'sulk', 'away'].includes(this.override.clip) && this.character === 'blob') { this.override = null; this.sore = 0; }
   }
 
   thinking(on) { this.busy = on ? 'think' : null; }

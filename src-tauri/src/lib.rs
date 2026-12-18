@@ -204,6 +204,7 @@ fn dev_options() -> serde_json::Value {
         "clip": std::env::var("PANDACHA_CLIP").ok(),
         "character": std::env::var("PANDACHA_CHARACTER").ok(),
         "trip": std::env::var("PANDACHA_TRIP").is_ok(),
+        "leave": std::env::var("PANDACHA_LEAVE").is_ok(),
         "say": std::env::var("PANDACHA_SAY").ok(),
     })
 }

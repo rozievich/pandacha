@@ -259,6 +259,8 @@ function hitPet(side) {
   brain.hit(side);
   const line = mood.hit();
   if (line && !chatOpen) say(line, { seconds: 3.5 });
+  if (mood.leaving) { mood.leaving = false; setTimeout(() => leaveOffended(), 1400); }
+  if (mood.dodge) { mood.dodge = false; dodge = (Math.random() < 0.5 ? -1 : 1) * 90; }   // Arvohcha slips away
   if (mood.sore >= 3.5) dizzyUntil = performance.now() + 2600;
 }
 canvas.addEventListener('contextmenu', (e) => {
@@ -399,6 +401,8 @@ if (isTauri) {
 // ---------- trips to the island, like NotchIsland's companion going in and out of the notch:
 // a rocket up → it slips inside → peeks out of the island → the island shakes → parachute down.
 let props = null;
+let dodge = 0;            // CSS px still to slide (Arvohcha slipping away from the cursor)
+let turn = 0;             // radians: turned away from you
 let trip = null;          // { phase, t, ... }
 let tripScale = 1;
 let lift = 0;            // CSS px: the pet drawn higher inside its window (macOS keeps windows below the menu bar)
@@ -413,10 +417,43 @@ function fx(kind, extra = {}) {
   if (!isTauri) return;
   import('@tauri-apps/api/event').then(({ emit }) => emit('island-fx', { kind, character: mood.character, ...extra })).catch(() => {});
 }
+// what this visit is: a short trip (it comes back by itself), or it stays until called —
+// because it was hidden from the island, or because it left offended (then it refuses for a while)
+let visit = null;         // { stay, offended, grudgeUntil }
+function saveVisit() {
+  if (visit?.stay) localStorage.setItem('pet-away', JSON.stringify({ ...visit, character: mood.character }));
+  else localStorage.removeItem('pet-away');
+}
+function petState() {
+  const where = !trip ? 'desk' : trip.phase === 'inside' || trip.phase === 'shake' ? 'island' : 'travel';
+  const grudgeLeft = visit?.grudgeUntil ? Math.max(0, Math.round((visit.grudgeUntil - Date.now()) / 1000)) : 0;
+  return { character: mood.character, where, offended: !!visit?.offended && grudgeLeft > 0, grudgeLeft };
+}
+/** The island's "call" button, or a click on the pet peeking out of the island. */
+function callPet() {
+  if (!trip) return;
+  if (trip.phase !== 'inside') return;
+  const st = petState();
+  if (st.offended) {                                            // still hurt: it won't come out yet
+    fx('say', { text: mood.line('refuse'), offended: true });
+    fx('shake');
+    return;
+  }
+  trip.until = 0;
+  trip.called = true;
+}
+/** The island's "hide" button: off it goes to the island until called. */
+function hidePet() {
+  if (trip || held || flight || !platform.area) return;
+  startTrip({ stay: true, offended: false, line: mood.line('hideBye') });
+}
 if (isTauri) {
-  import('@tauri-apps/api/event').then(({ listen }) => listen('pet-out', () => {
-    if (trip?.phase === 'inside') { trip.until = 0; trip.found = true; }
-  }));
+  import('@tauri-apps/api/event').then(({ listen, emit }) => {
+    listen('pet-out', () => { if (trip?.phase === 'inside' && !visit?.stay) { trip.until = 0; trip.found = true; } else callPet(); });
+    listen('pet-call', callPet);
+    listen('pet-hide', hidePet);
+    setInterval(() => emit('pet-state', petState()).catch(() => {}), 1000);
+  });
 }
 const floorY = () => platform.area.y + platform.area.h - innerHeight * platform.scale;
 const xForCenter = (cx) => cx - (innerWidth * platform.scale) / 2;
@@ -425,10 +462,19 @@ function canTrip() {
   return isTauri && platform.area && !trip && !held && !flight && !chatOpen && !mood.asleep && !mood.busy && !mood.override
     && settings?.island !== false && speakingUntil < performance.now();
 }
-function startTrip() {
+function startTrip(opts = {}) {
+  visit = opts.stay ? { stay: true, offended: !!opts.offended, grudgeUntil: opts.offended ? Date.now() + mood.p.grudge * 1000 : 0 } : null;
+  saveVisit();
   trip = { phase: 'launch', t: 0 };
   mood.walk = null; mood.act = null;
-  if (!chatOpen) say(mood.actLine('tripGo') || '🚀', { seconds: 2.5 });
+  const l = opts.line ?? mood.actLine('tripGo');
+  if (l && !chatOpen) say(l, { seconds: 2.5 });
+}
+/** Fed up after too many hits: it says so, then leaves for the island. */
+function leaveOffended(tries = 0) {
+  if (trip || !isTauri || !platform.area) return;
+  if (held || flight) { if (tries < 20) setTimeout(() => leaveOffended(tries + 1), 500); return; }
+  startTrip({ stay: true, offended: true, line: '' });
 }
 function startDrop(hello) {
   const k = platform.scale, a = platform.area;
@@ -441,7 +487,7 @@ function startDrop(hello) {
 let lastPhase = null;
 let tripClock = 0;
 function tripStep(dt) {
-  if (dev?.trip && (trip?.phase || null) !== lastPhase) {
+  if ((dev?.trip || dev?.leave) && (trip?.phase || null) !== lastPhase) {
     lastPhase = trip?.phase || null;
     const ph = lastPhase;
     platform.win?.outerPosition().then((p) => platform.log(`trip ${ph} at ${p.x},${p.y} (wanted ${Math.round(platform.pos.x)},${Math.round(platform.pos.y)}, lift ${Math.round(lift)}) area ${JSON.stringify(platform.area)}`)).catch(() => {});
@@ -455,32 +501,41 @@ function tripStep(dt) {
   trip.t += dt;
   const out = { clip: null, chute: 0, rocket: 0, flame: 0 };
   if (trip.phase === 'launch') {                                // crouch on a little rocket
-    out.clip = 'squats'; out.rocket = Math.min(1, trip.t / 0.3); out.flame = trip.t > 0.6 ? 1 : 0;
+    const ghost = mood.character === 'ghost';
+    out.clip = ghost ? 'vanish' : visit?.offended && mood.character === 'blob' ? 'sad' : 'squats';
+    out.rocket = ghost ? 0 : Math.min(1, trip.t / 0.3); out.flame = !ghost && trip.t > 0.6 ? 1 : 0;
     if (trip.t > 0.9) {
       trip = { phase: 'up', t: 0, x0: platform.pos.x, y0: platform.pos.y,
         x1: xForCenter(a.x + a.w / 2), y1: yForFeet(a.y + (ISLAND_H * 0.6) * k + pet.box.h * scale * k * 0.35) };
       trip.dur = Math.max(0.9, Math.hypot(trip.x1 - trip.x0, trip.y1 - trip.y0) / (900 * k));
     }
   } else if (trip.phase === 'up') {                             // whoosh up to the island
-    out.clip = 'fly'; out.rocket = 1; out.flame = 1;
+    const ghost = mood.character === 'ghost';
+    out.clip = ghost ? 'vanish' : 'fly'; out.rocket = ghost ? 0 : 1; out.flame = ghost ? 0 : 1;
+    if (ghost && trip.t === dt) trip.dur *= 1.8;                // drifts up slowly
     const u = Math.min(1, trip.t / trip.dur), e = u * u * (3 - 2 * u);
     placeAt(trip.x0 + (trip.x1 - trip.x0) * e, trip.y0 + (trip.y1 - trip.y0) * (u * u));
     if (u >= 1) { trip = { phase: 'enter', t: 0 }; fx('open'); }
   } else if (trip.phase === 'enter') {                          // slips inside
-    out.clip = 'fly'; out.rocket = Math.max(0, 1 - trip.t * 3);
+    const ghost = mood.character === 'ghost';
+    out.clip = ghost ? 'vanish' : 'fly'; out.rocket = ghost ? 0 : Math.max(0, 1 - trip.t * 3);
     tripScale = Math.max(0, 1 - trip.t / 0.4);
-    if (trip.t > 0.45) { tripScale = 0; trip = { phase: 'inside', t: 0, until: performance.now() + (20 + Math.random() * 30) * 1000 }; fx('peek'); }
+    if (trip.t > 0.45) {
+      tripScale = 0;
+      trip = { phase: 'inside', t: 0, until: visit?.stay ? Infinity : performance.now() + (20 + Math.random() * 30) * 1000 };
+      fx('peek', { offended: !!visit?.offended });
+    }
   } else if (trip.phase === 'inside') {                         // peeking out of the island
     out.clip = 'idle';
     // wall-clock: while nothing is drawn the window's timers may be slowed down
     if (performance.now() >= trip.until) {
-      const found = trip.found;
+      const { found, called } = trip;
       fx('shake');
-      trip = { phase: 'shake', t: 0, found, until: performance.now() + 700 };
+      trip = { phase: 'shake', t: 0, found, called, until: performance.now() + 700 };
     }
   } else if (trip.phase === 'shake') {
     out.clip = 'idle';
-    if (performance.now() >= trip.until) { const found = trip.found; startDrop(false); trip.found = found; }
+    if (performance.now() >= trip.until) { const { found, called } = trip; startDrop(false); trip.found = found; trip.called = called; }
   } else if (trip.phase === 'drop') {                           // parachute down to the bottom of the screen
     out.clip = 'idle'; out.chute = Math.min(1, trip.t / 0.5);
     tripScale = Math.min(1, trip.t / 0.35);
@@ -490,11 +545,15 @@ function tripStep(dt) {
     if (trip.y >= floorY()) {
       platform.setPos(trip.x, floorY());
       platform.savePosition();
-      const l = trip.hello ? mood.actLine('hello') : trip.found ? mood.actLine('found') : mood.actLine('back');
-      if (l && !chatOpen) setTimeout(() => say(l, { seconds: 3 }), 250);
-      trip = null; tripScale = 1; dust = true; lift = 0;
+      const l = visit?.offended ? mood.line('forgive') : trip.called ? mood.line('called')
+        : trip.hello ? mood.actLine('hello') : trip.found ? mood.actLine('found') : mood.actLine('back');
+      if (l && !chatOpen) setTimeout(() => say(l, { seconds: 3.5 }), 250);
+      const wasOffended = visit?.offended;
+      trip = null; tripScale = 1; dust = true; lift = 0; visit = null; saveVisit();
       brain.land(0.55);
-      mood.override = { clip: 'danceBig', left: 2.6 };          // a little dance after landing
+      mood.sore = 0; mood.upsetHits = 0;
+      // a little dance after landing (Bulutcha still a bit shy, Uchqun still grumbling, if it was hurt)
+      mood.override = wasOffended ? { clip: mood.character === 'spark' ? 'sulk' : 'sad', left: 6 } : { clip: 'danceBig', left: 2.6 };
       return { clip: 'hit', chute: 0, rocket: 0, flame: 0 };
     }
     placeAt(x, trip.y);
@@ -507,6 +566,16 @@ if (isTauri) {
     if (forcedClip || snapshotting) return;
     if (!platform.area || !pet) return setTimeout(tryEnter, 500);
     if (settings?.island === false) return;
+    // it was hidden or left offended last time: it is still on the island
+    const saved = JSON.parse(localStorage.getItem('pet-away') || 'null');
+    if (saved && saved.character === mood.character) {
+      visit = { stay: true, offended: saved.offended, grudgeUntil: saved.grudgeUntil };
+      startDrop(false);
+      trip = { phase: 'inside', t: 0, until: Infinity };
+      tripScale = 0;
+      setTimeout(() => fx('peek', { offended: petState().offended }), 1500);   // once the island is up
+      return;
+    }
     startDrop(true);
   }, 1400);
 }
@@ -557,12 +626,18 @@ function step(now) {
     yawTarget = (mood.walk?.dir ?? 0) * 1.4;
   }
   yaw += (yawTarget - yaw) * Math.min(1, dt * 5);
+  if (dodge && !trip && !held && !flight) {
+    const stepX = Math.sign(dodge) * Math.min(Math.abs(dodge), 600 * dt);
+    if (!platform.walkBy(stepX, innerWidth)) dodge = -dodge; else dodge -= stepX;
+    if (Math.abs(dodge) < 1) { dodge = 0; platform.savePosition(); }
+  }
+  turn += ((clip === 'away' ? Math.PI : 0) - turn) * Math.min(1, dt * 4);
 
   const eyes = { x: innerWidth / 2, y: innerHeight - FOOT - (brain.hover + pet.eyeHeight) * scale };
   brain.update(dt, clip, { mouse, eyes, idle });
 
   pet.root.position.y = brain.hover * scale + lift;
-  pet.root.rotation.set(brain.nod, yaw * pet.yawK + (brain.spinY || 0), brain.lean + brain.knock + spin);
+  pet.root.rotation.set(brain.nod, yaw * pet.yawK + (brain.spinY || 0) + turn, brain.lean + brain.knock + spin);
   pet.root.scale.setScalar(scale * tripScale);
   pet.root.visible = tripScale > 0.01;
   pet.update(brain, clip, dt);
@@ -594,7 +669,15 @@ function step(now) {
   saveClock += dt;
   if (saveClock > 5) { saveClock = 0; platform.savePosition(); }
 
+  const hidden = [];
+  if (Math.abs(turn) > Math.PI / 2) {
+    pet.root.traverse((o) => {
+      if (o.userData.props) return;
+      if (o.isMesh && o.visible && o.material && o.material.depthTest === false && !o.userData.inProps) { hidden.push(o); o.visible = false; }
+    });
+  }
   renderer.render(scene, camera);
+  for (const o of hidden) o.visible = true;
 }
 
 // ---------- start
@@ -603,6 +686,26 @@ const params = new URLSearchParams(location.search);
 const dev = await platform.devOptions();
 const snapshotting = !!dev.snapshot;
 if (dev.trip) setTimeout(() => { mood.nextTrip = 0; }, 6000);   // testing aid: PANDACHA_TRIP=1
+if (dev.leave) {                                                  // testing aid: PANDACHA_LEAVE=1 hits it until it leaves
+  let n = 0;
+  const id = setInterval(() => {
+    if (trip) {
+      if (!n && !visit?.stay) return;
+      clearInterval(id);
+      // then: call it while it is still hurt (it refuses), forgive the grudge, call again (it comes down)
+      const wait = setInterval(() => {
+        if (trip?.phase !== 'inside') return;
+        clearInterval(wait);
+        callPet(); platform.log(`call 1: ${JSON.stringify(petState())}`);
+        visit.grudgeUntil = Date.now();
+        setTimeout(() => { callPet(); platform.log(`call 2: ${JSON.stringify(petState())}`); }, 1500);
+      }, 500);
+      return;
+    }
+    if (n++ > 12) { clearInterval(id); return; }
+    hitPet(1); platform.log(`hit ${n}: ${mood.override?.clip || '-'} ${bubble.textContent.trim()}`);
+  }, 1600);
+}
 forcedClip = params.get('clip') || dev.clip;
 applySettings({ ...s, character: dev.character || s.character, size: +(params.get('size') || s.size) });
 platform.onSettings(applySettings);

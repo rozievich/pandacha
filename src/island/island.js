@@ -93,19 +93,72 @@ function puffDust() {
     setTimeout(() => b.remove(), 900);
   }
 }
-function petFx({ kind, character }) {
+function petFx({ kind, character, offended, text }) {
   const peek = $('peek');
   const [c, eye] = PEEK[character] || PEEK.blob;
   peek.style.setProperty('--peek', c);
   peek.style.setProperty('--peek-eye', eye);
   if (kind === 'open') islandAnim('bump');
-  if (kind === 'peek') { peek.hidden = false; }
+  if (kind === 'peek') { peek.hidden = false; peek.classList.toggle('offended', !!offended); }
+  if (kind === 'say' && text) toast(text);
   if (kind === 'shake') islandAnim('shake');
   if (kind === 'drop') { peek.hidden = true; islandAnim('bump'); puffDust(); }
 }
 $('peek').addEventListener('click', () => { if (isTauri) emit('pet-out', {}).catch(() => {}); else petFx({ kind: 'drop' }); });
 if (isTauri) listen('island-fx', (e) => petFx(e.payload || {}));
-window.__island = { petFx };
+
+// ---------- the pet row in the expanded island (like NotchIsland's Bulutcha tab)
+const PET_TEXT = {
+  uz: { names: { blob: 'Bulutcha', spark: 'Uchqun', ghost: 'Arvohcha' }, desk: 'Ekranda yuribdi', island: 'Orolchada dam olyapti',
+    travel: 'Yo‘lda…', hurt: (s) => `Xafa — ${s}dan keyin chaqiring`, angry: (s) => `Jahli chiqqan — ${s}dan keyin chaqiring`, call: 'Chaqirish', hide: 'Yashirish' },
+  ru: { names: { blob: 'Облачко', spark: 'Искорка', ghost: 'Призрачок' }, desk: 'Гуляет по экрану', island: 'Отдыхает на островке',
+    travel: 'В пути…', hurt: (s) => `Обижен — позовите через ${s}`, angry: (s) => `Злится — позовите через ${s}`, call: 'Позвать', hide: 'Спрятать' },
+  en: { names: { blob: 'Cloudy', spark: 'Sparky', ghost: 'Ghosty' }, desk: 'On your screen', island: 'Resting on the island',
+    travel: 'On the way…', hurt: (s) => `Hurt — call again in ${s}`, angry: (s) => `Angry — call again in ${s}`, call: 'Call', hide: 'Hide' },
+};
+const PET_ICON = {
+  blob: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.3-4 2.3-5.3.3 1.6 1 2.6 2 3C10.2 7.6 11 4.6 12 2z"/></svg>',
+  ghost: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a7 7 0 0 1 7 7v11l-2.3-1.6L14.4 21 12 19.4 9.6 21l-2.3-2.1L5 20.5v-11a7 7 0 0 1 7-7zM9.5 9a1.2 1.5 0 1 0 0 3 1.2 1.5 0 0 0 0-3zm5 0a1.2 1.5 0 1 0 0 3 1.2 1.5 0 0 0 0-3z"/></svg>',
+};
+let petNow = null;
+function fmtLeft(sec) { return sec >= 60 ? `${Math.ceil(sec / 60)} min` : `${sec} s`; }
+function showPet(st) {
+  petNow = st;
+  const T = PET_TEXT[settings.language] || PET_TEXT.uz;
+  $('pet-row').hidden = false;
+  $('pet-ico').innerHTML = PET_ICON[st.character] || PET_ICON.blob;
+  $('pet-ico').style.setProperty('--pet-c', (PEEK[st.character] || PEEK.blob)[0]);
+  $('pet-name').textContent = T.names[st.character] || T.names.blob;
+  const status = $('pet-status');
+  status.className = 'pet-status';
+  if (st.where === 'island' && st.offended) {
+    const left = fmtLeft(st.grudgeLeft).replace('min', settings.language === 'ru' ? 'мин' : settings.language === 'en' ? 'min' : 'daqiqa').replace(' s', settings.language === 'ru' ? ' сек' : settings.language === 'en' ? ' s' : ' soniya');
+    status.textContent = (st.character === 'spark' ? T.angry : T.hurt)(left);
+    status.classList.add(st.character === 'spark' ? 'angry' : 'sad');
+  } else status.textContent = T[st.where] || '';
+  const btn = $('pet-btn');
+  btn.hidden = st.where === 'travel';
+  btn.textContent = st.where === 'desk' ? T.hide : T.call;
+  btn.classList.toggle('primary', st.where === 'island');
+}
+$('pet-btn').addEventListener('click', () => {
+  if (!petNow) return;
+  const ev = petNow.where === 'desk' ? 'pet-hide' : 'pet-call';
+  if (isTauri) emit(ev, {}).catch(() => {});
+});
+if (isTauri) listen('pet-state', (e) => showPet(e.payload));
+let toastTimer = 0;
+function toast(text) {
+  const el = $('pet-toast');
+  el.textContent = text;
+  el.hidden = false;
+  el.style.top = `${island.getBoundingClientRect().bottom + 8}px`;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+}
+window.__island = { petFx, showPet, toast };
 
 // ---------- clock
 const pad = (n) => String(n).padStart(2, '0');

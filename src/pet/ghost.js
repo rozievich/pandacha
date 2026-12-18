@@ -123,7 +123,7 @@ export function createGhost() {
     u.wave.value = 1 + 1.2 * boo + (clip === 'walk' ? 0.6 : 0) - 0.5 * fade;
     u.droop.value = sad;
     u.glow.value = b.glow * (1 + 0.12 * angry);
-    u.alpha.value = 0.93 * (1 - 0.6 * fade);
+    u.alpha.value = 0.93 * (1 - 0.6 * fade) * (1 - 0.78 * b.vanishK);   // 'vanish': nearly see-through
     u.heat.value = angry;
     u.cool.value = sad;
 
@@ -177,7 +177,8 @@ export function createGhost() {
     const smile = b.happy * (1 - o);
     mouth.scale.set(1.8 + 1.4 * smile + 1.4 * o, 0.5 + 3.4 * o + 1.0 * smile, 1);
     mouth.visible = !asleep || b.eyeOpen > 0.3;
-    eyeMat.opacity = 1;
+    eyeMat.opacity = 1 - 0.65 * b.vanishK;
+    cheekMat.opacity *= 1 - b.vanishK;
 
     // the shadow is small and soft because it floats
     const h = FLOAT + lift + b.hover;

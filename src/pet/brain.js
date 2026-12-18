@@ -55,7 +55,7 @@ export class Brain {
     this.lastMouse = null; this.mouseSpeed = 0;
     this.keyPulse = 0; this.hopPulse = 0; this.surprise = 0; this.wasIdle = 0;
     this.glance = null;
-    this.joyK = 0; this.sadK = 0; this.angryK = 0; this.sulkK = 0;
+    this.joyK = 0; this.sadK = 0; this.angryK = 0; this.sulkK = 0; this.vanishK = 0;
     this.hitPulse = 0; this.hitSide = 1; this.ouch = 0; this.knock = 0;
   }
 
@@ -186,6 +186,8 @@ export class Brain {
       }
       case 'sad': eyeOpen = 0.8; sy -= 0.04; glow = 0.92; break;
       case 'sulk': sx += 0.03; sy -= 0.03; break;
+      case 'away': sy -= 0.04; glow = 0.9; break;                 // turned its back on you
+      case 'vanish': eyeOpen = 0.6; glow = 0.85; break;
     }
 
     const tired = this.fatigue.update(idle);
@@ -244,7 +246,8 @@ export class Brain {
     ease(this, 'ouch', this.hitPulse > 0.15 ? 1 : 0, 18, dt);
     ease(this, 'knock', this.hitPulse > 0 ? -this.hitSide * 0.3 * Math.sin(this.hitPulse * Math.PI) : 0, 20, dt);
     ease(this, 'joyK', ['laugh', 'dance', 'danceBig', 'wave', 'tickle'].includes(clip) || this.happy > 0.6 ? 1 : 0, 6, dt);
-    ease(this, 'sadK', clip === 'sad' ? 1 : 0, 5, dt);
+    ease(this, 'sadK', clip === 'sad' || clip === 'away' ? 1 : 0, 5, dt);
+    ease(this, 'vanishK', clip === 'vanish' ? 1 : 0, 4, dt);
     ease(this, 'angryK', clip === 'angry' ? 1 : 0, 6, dt);
     ease(this, 'sulkK', clip === 'sulk' ? 1 : 0, 5, dt);
   }

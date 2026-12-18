@@ -13,7 +13,7 @@ const T = {
     tomorrow: 'ertaga',
     allDay: 'kun bo‘yi',
     focus: 'Fokus', stop: 'To‘xtatish',
-    focusStart: (m) => `Fokus boshlandi: ${m} daqiqa. Hech kim yaqinlashmaydi! 🎯`,
+    focusStart: (m) => `Fokus boshlandi: ${m} daqiqa. Hech kim yaqinlashmaydi!`,
     focusEnd: (m, d) => `Barakalla! ${m} daqiqa fokus tugadi${d ? ` (${d} marta chalg‘idingiz)` : ''}. Endi 5 daqiqa dam oling ☕`,
     focusStopped: 'Fokus to‘xtatildi. Mayli, keyinroq davom etamiz.',
     distracted: (app) => [`${app}? Hozir fokus vaqti-ku! 👀`, `Hey, ${app} kutib turadi. Ishga qayting!`, `Fokusdamiz! ${app}ni keyin ko‘ramiz 😉`],
@@ -30,7 +30,7 @@ const T = {
     eventNow: (t) => `Началось: ${t} 📅`,
     noEvents: 'Сегодня встреч больше нет', tomorrow: 'завтра', allDay: 'весь день',
     focus: 'Фокус', stop: 'Стоп',
-    focusStart: (m) => `Фокус: ${m} минут. Никто не мешает! 🎯`,
+    focusStart: (m) => `Фокус: ${m} минут. Никто не мешает!`,
     focusEnd: (m, d) => `Молодец! ${m} минут фокуса${d ? ` (отвлеклись ${d} раз)` : ''}. Теперь 5 минут отдыха ☕`,
     focusStopped: 'Фокус остановлен.',
     distracted: (app) => [`${app}? Сейчас же фокус! 👀`, `${app} подождёт. Возвращайтесь к работе!`],
@@ -44,7 +44,7 @@ const T = {
     eventNow: (t) => `Starting now: ${t} 📅`,
     noEvents: 'No more events today', tomorrow: 'tomorrow', allDay: 'all day',
     focus: 'Focus', stop: 'Stop',
-    focusStart: (m) => `Focus: ${m} minutes. Nobody gets near you! 🎯`,
+    focusStart: (m) => `Focus: ${m} minutes. Nobody gets near you!`,
     focusEnd: (m, d) => `Well done! ${m} minutes of focus${d ? ` (${d} distractions)` : ''}. Take a 5-minute break ☕`,
     focusStopped: 'Focus stopped.',
     distracted: (app) => [`${app}? It's focus time! 👀`, `${app} can wait. Back to work!`],
@@ -56,6 +56,12 @@ const DISTRACTING = /youtube|instagram|tiktok|telegram|facebook|twitter|x\.com|n
 
 const pad = (n) => String(n).padStart(2, '0');
 const hm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+// line icons (currentColor), used instead of emoji
+const UI_ICON = {
+  focus: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  stop: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></svg>',
+};
 
 export function createDay({ $, api, say, getSettings }) {
   let t = T.uz;
@@ -194,10 +200,10 @@ export function createDay({ $, api, say, getSettings }) {
     if (focus) {
       const left = Math.max(0, focus.until - now);
       const clock = `${Math.floor(left / 60000)}:${pad(Math.floor((left % 60000) / 1000))}`;
-      btn.textContent = `⏹ ${clock}`; btn.classList.add('on'); btn.title = t.stop;
-      $('mini-focus').textContent = `🎯 ${clock}`; $('mini-focus').hidden = false;
+      btn.innerHTML = `${UI_ICON.stop}<span>${clock}</span>`; btn.classList.add('on'); btn.title = t.stop;
+      $('mini-focus').innerHTML = `${UI_ICON.focus}<span>${clock}</span>`; $('mini-focus').hidden = false;
     } else {
-      btn.textContent = `🎯 ${t.focus} ${+s.focus_minutes || 25}`; btn.classList.remove('on'); btn.title = '';
+      btn.innerHTML = `${UI_ICON.focus}<span>${t.focus} ${Math.round(+s.focus_minutes || 25)}</span>`; btn.classList.remove('on'); btn.title = '';
       $('mini-focus').hidden = true;
     }
   }

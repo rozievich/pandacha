@@ -254,3 +254,78 @@ export const ACT_LINES = {
     tripGo: ['Off to visit the island! 🚀'], back: ['I’m back! 🪂'], found: ['You found me! 👀'], hello: ['Hi! 🪂'],
   },
 };
+
+// Being fed up, leaving for the island and being called back (merged into LINES above).
+// Bulutcha is gentle and only gets sad; Uchqun is hot-tempered and holds a grudge longer;
+// Arvohcha is a shy prankster who fades away instead of fighting.
+const MOODS = {
+  uz: {
+    blob: {
+      fedUp: ['Sizdan xafaman… qaramayman 😢', 'Hmm… men teskari o‘girilaman.'],
+      awayPoke: ['…', 'Qaramayman. Xafaman.', 'Nega bunday qilyapsiz?..'],
+      leave: ['Sizdan xafaman… men ketdim 😢', 'Mayli. Men orolchaga ketdim…'],
+      refuse: ['Chiqmayman. Sizdan xafaman 😢', 'Hali xafaman… keyinroq chaqiring.'],
+      forgive: ['Mayli… kechirdim. Lekin boshqa urmang 🥺', 'Qaytdim. Endi urmaysizmi?'],
+      hideBye: ['Mayli, orolchada dam olaman ☁️', 'Kerak bo‘lsam chaqiring!'],
+      called: ['Keldim! 🪂', 'Chaqirdingizmi? Mana men!'],
+    },
+    spark: {
+      fedUp: ['Bo‘ldi! Jahlim chiqdi! 🔥', 'Yana urasizmi?! Hozir ko‘rasiz!'],
+      angry: ['Haliyam jahlim chiqib turibdi! 🔥', 'Yaqinlashmang, kuyasiz!', 'Uyalmaysizmi?!', 'Men sizga nima qildim?!'],
+      leave: ['Bas! Ketdim! Meni chaqirmang! 🔥', 'Shunaqami? Ketdim! Yolg‘iz qolavering!'],
+      refuse: ['Yo‘q! Chiqmayman! Haliyam jahlim bor! 🔥', 'Chaqirmang! Hali ancha jahlim bor!'],
+      forgive: ['Hmf. Keldim. Lekin hali ham biroz jahlim bor! 🔥', 'Mayli, yarashdik. Bir marta!'],
+      hideBye: ['Yaxshi, orolchaga ketdim! 🚀', 'Ketdim, kerak bo‘lsam — chaqirasiz!'],
+      called: ['Mana men! 🔥', 'Chaqirdingizmi? Keldim!'],
+    },
+    ghost: {
+      stop: ['Ay! Men nozikman-ku! 👻', 'Urmang, qo‘rqaman…', 'Hozir g‘oyib bo‘laman-a!'],
+      fedUp: ['Hmf. Ko‘rinmayman endi! 👻', 'Meni ushlay olmaysiz… 👻'],
+      vanishPoke: ['Qochdim! 👻', 'Bu yerda emasman…', 'Tegmaysiz!'],
+      leave: ['Buu… men g‘oyib bo‘ldim. Xayr! 👻', 'Men orolchaga uchib ketdim… qidirmang!'],
+      refuse: ['Meni ko‘rmaysiz! 👻 Hali arazdaman.', 'Buu… hozir emas.'],
+      forgive: ['Buu! Qaytdim 👻 …qo‘rqdingizmi?', 'Mayli, ko‘rinaman. Lekin hazillashib urmang!'],
+      hideBye: ['G‘oyib bo‘ldim! 👻', 'Orolchada yashirinib turaman…'],
+      called: ['Buu! 👻', 'Chaqirdingizmi? Men shu yerdaman!'],
+    },
+  },
+  ru: {
+    blob: {
+      fedUp: ['Я обиделся… не смотрю 😢'], awayPoke: ['…', 'Не смотрю. Обиделся.'],
+      leave: ['Я обиделся… я ушёл 😢'], refuse: ['Не выйду. Я обиделся 😢'],
+      forgive: ['Ладно… прощаю. Только не бейте 🥺'], hideBye: ['Отдохну на островке ☁️'], called: ['Я здесь! 🪂'],
+    },
+    spark: {
+      fedUp: ['Всё! Я разозлился! 🔥'], angry: ['Я всё ещё злюсь! 🔥', 'Не подходите, обожжётесь!', 'Вам не стыдно?!'],
+      leave: ['Хватит! Я ушёл! Не зовите! 🔥'], refuse: ['Нет! Не выйду! Я ещё злюсь! 🔥'],
+      forgive: ['Хмф. Пришёл. Но я ещё злюсь! 🔥'], hideBye: ['Полетел на островок! 🚀'], called: ['Я тут! 🔥'],
+    },
+    ghost: {
+      stop: ['Ай! Я же нежный! 👻', 'Не бейте, мне страшно…'],
+      fedUp: ['Хмф. Теперь меня не видно! 👻'], vanishPoke: ['Убежал! 👻', 'Меня тут нет…'],
+      leave: ['Бу… я исчез. Пока! 👻'], refuse: ['Меня не видно! 👻 Я ещё обижен.'],
+      forgive: ['Бу! Я вернулся 👻'], hideBye: ['Исчез! 👻'], called: ['Бу! 👻'],
+    },
+  },
+  en: {
+    blob: {
+      fedUp: ['I’m hurt… I won’t look 😢'], awayPoke: ['…', 'Not looking. I’m hurt.'],
+      leave: ['You hurt me… I’m leaving 😢'], refuse: ['I won’t come out. I’m still hurt 😢'],
+      forgive: ['Okay… I forgive you. Just don’t hit me 🥺'], hideBye: ['I’ll rest on the island ☁️'], called: ['Here I am! 🪂'],
+    },
+    spark: {
+      fedUp: ['That’s it! I’m angry! 🔥'], angry: ['Still angry! 🔥', 'Stay back, you’ll get burned!', 'Aren’t you ashamed?!'],
+      leave: ['Enough! I’m leaving! Don’t call me! 🔥'], refuse: ['No! Not coming out! Still angry! 🔥'],
+      forgive: ['Hmph. I’m back. Still a bit angry! 🔥'], hideBye: ['Off to the island! 🚀'], called: ['Here I am! 🔥'],
+    },
+    ghost: {
+      stop: ['Ow! I’m delicate! 👻', 'Don’t, I’m scared…'],
+      fedUp: ['Hmph. Now you can’t see me! 👻'], vanishPoke: ['Missed me! 👻', 'Not here…'],
+      leave: ['Boo… I vanished. Bye! 👻'], refuse: ['You can’t see me! 👻 Still sulking.'],
+      forgive: ['Boo! I’m back 👻'], hideBye: ['Vanished! 👻'], called: ['Boo! 👻'],
+    },
+  },
+};
+for (const lang in MOODS) for (const ch in MOODS[lang]) {
+  LINES[lang][ch] = { ...(LINES[lang][ch] || {}), ...MOODS[lang][ch] };
+}

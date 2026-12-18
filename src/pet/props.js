@@ -75,6 +75,7 @@ function quad(name) {
   const { w, h, tex } = cache[name];
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   m.renderOrder = 6;
+  m.userData.inProps = true;
   m.visible = false;
   return m;
 }
