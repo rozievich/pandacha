@@ -34,3 +34,4 @@ button.ghost:hover { background: #e2e7ef; }
 footer { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 #status { margin-right: auto; color: #1d8a4d; font-size: 13px; }
 .hint { font-size: 12px; color: #6b7280; margin: 6px 2px 0; line-height: 1.4; }
+[hidden] { display: none !important; }

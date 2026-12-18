@@ -13,6 +13,9 @@ pub struct Settings {
     pub size: f64,
     /// The user's own Claude API key. Empty: use ANTHROPIC_API_KEY or an `ant auth login` sign-in.
     pub api_key: String,
+    /// Google Gemini key (aistudio.google.com), used when the model is a Gemini one.
+    #[serde(default)]
+    pub gemini_key: String,
     pub model: String,
     /// Language of the answers: "uz", "ru" or "en".
     pub language: String,
@@ -59,7 +62,8 @@ impl Default for Settings {
             character: "blob".into(),
             size: 1.0,
             api_key: String::new(),
-            model: "claude-opus-5-5".into(),
+            gemini_key: String::new(),
+            model: "gemini-flash-latest".into(),
             language: "uz".into(),
             screen_enabled: true,
             wander: true,

@@ -73,12 +73,23 @@
         </label>
         <label class="row">Model
           <select id="model">
+            <optgroup label="Google Gemini (bepul tarifi bor)">
+              <option value="gemini-flash-latest">Gemini Flash (bepul, tez)</option>
+              <option value="gemini-pro-latest">Gemini Pro (aqlliroq, bepul limiti kam)</option>
+            </optgroup>
+            <optgroup label="Anthropic Claude (pullik)">
             <option value="claude-opus-5-5">Claude Opus 5.5 (eng aqlli)</option>
             <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (tez, arzonroq)</option>
             <option value="claude-haiku-5-5">Claude Haiku 5.5 (eng tez, eng arzon)</option>
+            </optgroup>
           </select>
         </label>
-        <label class="stack">Claude API kaliti
+        <label class="stack" id="gemini-box">Gemini API kaliti
+          <div class="key"><input type="password" id="gemini_key" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+          <button type="button" id="show-gkey" class="ghost">Ko‘rsatish</button></div>
+          <small>Bepul olinadi: aistudio.google.com → «Get API key». Kalit faqat shu kompyuterda saqlanadi. Bepul tarifda kunlik limit bor va Google bepul so‘rovlarni o‘z mahsulotlarini yaxshilashda ishlatishi mumkin — ekran rasmlarini yuborishda buni hisobga oling.</small>
+        </label>
+        <label class="stack" id="claude-box">Claude API kaliti
           <div class="key"><input type="password" id="api_key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
           <button type="button" id="show-key" class="ghost">Ko‘rsatish</button></div>
           <small>Kalit faqat shu kompyuterda saqlanadi. Uni console.anthropic.com saytidan olasiz. Bo‘sh qoldirsangiz, ANTHROPIC_API_KEY yoki «ant auth login» ishlatiladi.</small>

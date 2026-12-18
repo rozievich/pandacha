@@ -73,7 +73,8 @@ export const LINES = {
     app: {
       placeholder: 'Savol bering…',
       screen: 'Ekranni ko‘rsatish',
-      noKey: 'API kalit kerak. Sozlamalardan kiriting 🔑',
+      noKey: 'API kalit kerak yoki noto‘g‘ri. Sozlamalardan kiriting 🔑',
+      quota: 'Bugungi bepul limit tugadi 😅 Biroz kutib, keyinroq yozing.',
       screenOff: 'Ekranni ko‘rish sozlamalarda o‘chirilgan',
       error: 'Ulanib bo‘lmadi: ',
       thinking: 'O‘ylayapman…',
@@ -151,7 +152,7 @@ export const LINES = {
       idle: ["Буу! 👻 …не страшно?", "Что там у вас на экране…"],
     },
     app: {
-      placeholder: 'Спросите…', screen: 'Показать экран', noKey: 'Нужен API-ключ. Введите его в настройках 🔑',
+      placeholder: 'Спросите…', screen: 'Показать экран', noKey: 'Нужен API-ключ. Введите его в настройках 🔑', quota: 'Бесплатный лимит исчерпан 😅 Попробуйте позже.',
       screenOff: 'Просмотр экрана выключен в настройках', error: 'Не удалось подключиться: ', thinking: 'Думаю…', settings: 'Настройки', listening: 'Слушаю… говорите', speechPrivacy: 'Включите в Windows: Конфиденциальность → Речь → «Распознавание речи в сети»', noMic: 'Микрофон не найден',
     },
   },
@@ -223,7 +224,7 @@ export const LINES = {
       idle: ["Boo! 👻 …not scary?", "What’s on your screen…"],
     },
     app: {
-      placeholder: 'Ask me…', screen: 'Show my screen', noKey: 'An API key is needed. Add it in Settings 🔑',
+      placeholder: 'Ask me…', screen: 'Show my screen', noKey: 'An API key is needed. Add it in Settings 🔑', quota: 'The free limit is used up 😅 Try again a bit later.',
       screenOff: 'Screen viewing is off in Settings', error: 'Could not connect: ', thinking: 'Thinking…', settings: 'Settings', listening: 'Listening… speak now', speechPrivacy: 'Turn on Windows Settings → Privacy → Speech → “Online speech recognition”', noMic: 'No microphone found',
     },
   },

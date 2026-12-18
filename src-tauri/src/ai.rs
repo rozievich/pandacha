@@ -5,6 +5,7 @@ use anthropic::types::beta::messages::{
 use anthropic::Client;
 use serde::{Deserialize, Serialize};
 
+use crate::gemini;
 use crate::settings::Settings;
 
 #[derive(Clone, Debug, Deserialize)]
@@ -95,6 +96,9 @@ pub async fn ask(
     mood: String,
     screenshot_jpeg_b64: Option<String>,
 ) -> Result<Reply, String> {
+    if is_gemini(&s) {
+        return ask_gemini(s, question, history, mood, screenshot_jpeg_b64).await;
+    }
     let client = client(&s)?;
 
     let mut messages: Vec<BetaMessageParam> = Vec::new();
@@ -142,6 +146,14 @@ pub async fn ask(
 
 /// One request with our own system prompt: text (and optionally a JPEG) in, text out.
 pub async fn oneshot(s: &Settings, system: String, text: String, jpeg_b64: Option<String>) -> Result<String, String> {
+    if is_gemini(s) {
+        let mut parts = Vec::new();
+        if let Some(b64) = &jpeg_b64 {
+            parts.push(gemini::jpeg(b64));
+        }
+        parts.push(gemini::text(&text));
+        return gemini::generate(&s.gemini_key, &s.model, &system, vec![gemini::turn("user", parts)], 2000).await;
+    }
     let client = client(s)?;
     let mut content: Vec<BetaContentBlockParam> = Vec::new();
     if let Some(b64) = jpeg_b64 {
@@ -160,6 +172,34 @@ pub async fn oneshot(s: &Settings, system: String, text: String, jpeg_b64: Optio
         .fallbacks(BetaFallbacksParam::Default);
     let message = client.beta().messages().create(params).await.map_err(|e| e.to_string())?;
     Ok(message.text())
+}
+
+/// Gemini models are named "gemini-…" in the settings; everything else goes to Claude.
+pub fn is_gemini(s: &Settings) -> bool {
+    s.model.starts_with("gemini")
+}
+
+async fn ask_gemini(s: Settings, question: String, history: Vec<Turn>, mood: String, jpeg_b64: Option<String>) -> Result<Reply, String> {
+    let mut contents = Vec::new();
+    for turn in history.iter().rev().take(12).rev() {
+        if turn.text.trim().is_empty() {
+            continue;
+        }
+        let role = if turn.role == "assistant" { "model" } else { "user" };
+        contents.push(gemini::turn(role, vec![gemini::text(&turn.text)]));
+    }
+    while contents.first().map_or(false, |c| c["role"] == "model") {
+        contents.remove(0);
+    }
+    let with_screen = jpeg_b64.is_some();
+    let mut parts = Vec::new();
+    if let Some(b64) = &jpeg_b64 {
+        parts.push(gemini::jpeg(b64));
+    }
+    parts.push(gemini::text(&question));
+    contents.push(gemini::turn("user", parts));
+    let text = gemini::generate(&s.gemini_key, &s.model, &system_prompt(&s, &mood, with_screen), contents, 4000).await?;
+    Ok(parse(&text))
 }
 
 fn build_params(s: &Settings, messages: Vec<BetaMessageParam>, mood: &str, with_screen: bool) -> MessageCreateParams {

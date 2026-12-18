@@ -1,5 +1,6 @@
 mod ai;
 mod calendar;
+mod gemini;
 mod companion;
 mod voice;
 mod island;

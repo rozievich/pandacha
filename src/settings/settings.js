@@ -4,11 +4,12 @@ import './settings.css';
 
 const $ = (id) => document.getElementById(id);
 const isTauri = '__TAURI_INTERNALS__' in window;
-const FIELDS = ['size', 'language', 'model', 'api_key', 'wander', 'chatter', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'prayer_remind', 'weather', 'calendar_url', 'focus_minutes'];
+const FIELDS = ['size', 'language', 'model', 'api_key', 'gemini_key', 'wander', 'chatter', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'prayer_remind', 'weather', 'calendar_url', 'focus_minutes'];
 
 let current = {};
 
 function fill(s) {
+  setTimeout(() => providerUi?.(), 0);
   current = s;
   for (const r of document.querySelectorAll('input[name=character]')) r.checked = r.value === s.character;
   for (const f of FIELDS) {
@@ -35,6 +36,21 @@ $('show-key').addEventListener('click', () => {
   k.type = k.type === 'password' ? 'text' : 'password';
   $('show-key').textContent = k.type === 'password' ? 'Ko‘rsatish' : 'Yashirish';
 });
+$('show-gkey').addEventListener('click', () => {
+  const k = $('gemini_key');
+  k.type = k.type === 'password' ? 'text' : 'password';
+  $('show-gkey').textContent = k.type === 'password' ? 'Ko‘rsatish' : 'Yashirish';
+});
+// show only the key field of the chosen provider
+function providerUi() {
+  const g = $('model').value.startsWith('gemini');
+  $('gemini-box').hidden = !g;
+  $('claude-box').hidden = g;
+}
+$('model').addEventListener('change', providerUi);
+setTimeout(providerUi, 0);
+setTimeout(providerUi, 400);
+
 $('save').addEventListener('click', async () => {
   try {
     if (isTauri) await invoke('save_settings', { settings: read() });
@@ -47,7 +63,7 @@ $('save').addEventListener('click', async () => {
 $('close').addEventListener('click', () => { if (isTauri) getCurrentWindow().close(); });
 
 fill(isTauri ? await invoke('get_settings') : {
-  character: 'blob', size: 1, language: 'uz', model: 'claude-opus-5-5', api_key: '',
+  character: 'blob', size: 1, language: 'uz', model: 'gemini-flash-latest', api_key: '', gemini_key: '',
   wander: true, chatter: true, screen_enabled: true, autostart: false,
   island: true, lyrics: true, seconds: false, companion: true, watch_screen: false, summary: true, speak: false, city: 'Toshkent', prayer: true, prayer_remind: true, weather: true, calendar_url: '', focus_minutes: 25,
 });

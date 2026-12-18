@@ -94,12 +94,17 @@ Sozlamalardan istalganini tanlaysiz. Ikkalasi ham NotchIsland'dagi bulutcha o'lc
 
 ## AI ulash
 
-AI javob berishi uchun Claude API kerak. Ikki yo'l bor:
+AI uchun ikki xil xizmatdan birini tanlaysiz (Sozlamalar → AI → Model):
+
+- **Google Gemini (bepul tarifi bor, standart):** [aistudio.google.com](https://aistudio.google.com) saytida "Get API key" bosib bepul kalit oling va Sozlamalardagi "Gemini API kaliti" maydoniga kiriting. Bepul tarifda kunlik so'rov limiti bor; limit tugasa personaj "Bugungi bepul limit tugadi" deydi. Google bepul tarifdagi so'rovlarni o'z mahsulotlarini yaxshilash uchun ishlatishi mumkin, shuning uchun ekran rasmini yuborishda ehtiyot bo'ling.
+- **Anthropic Claude (pullik):** quyidagicha ulanadi.
+
+Claude uchun ikki yo'l bor:
 
 1. **Sozlamalarda kalit:** Sozlamalar → AI → "API kalit" maydoniga kalitni kiriting. Kalitni [platform.claude.com](https://platform.claude.com) Console'da olasiz. U faqat sizning kompyuteringizdagi sozlamalar faylida saqlanadi.
 2. **`ant auth login`** (dasturchilar uchun): terminalda Claude Console'ga kirsangiz, kalit kiritmasdan ham ishlaydi. Ikkinchi variant sifatida `ANTHROPIC_API_KEY` muhit o'zgaruvchisini o'rnatish ham mumkin.
 
-- Standart model: Claude Opus 5.5. Sozlamalarda Sonnet 5.5 yoki arzonroq Haiku 5.5 ni tanlash mumkin.
+- Claude modellari: Opus 5.5 (eng aqlli). Sozlamalarda Sonnet 5.5 yoki arzonroq Haiku 5.5 ni tanlash mumkin.
 - Server tomonidagi fallback yoqilgan: model so'rovni rad etsa, javobni boshqa model avtomatik beradi.
 
 ## Ishga tushirish (dasturchilar uchun)

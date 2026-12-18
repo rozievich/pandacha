@@ -204,7 +204,9 @@ async function send() {
   } catch (e) {
     mood.thinking(false);
     const msg = String(e);
-    if (msg.includes('NO_KEY') || msg.toLowerCase().includes('api key') || msg.includes('401')) {
+    if (msg.includes('QUOTA')) {
+      say(text.quota, { error: true, seconds: 10 });
+    } else if (msg.includes('NO_KEY') || msg.includes('BAD_KEY') || msg.toLowerCase().includes('api key') || msg.includes('401')) {
       say(text.noKey, { error: true, seconds: 12, onClick: () => { platform.openSettings(); hideBubble(); } });
     } else if (msg.includes('SCREEN_OFF')) {
       say(text.screenOff, { error: true, seconds: 8 });
