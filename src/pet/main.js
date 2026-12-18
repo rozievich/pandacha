@@ -482,7 +482,7 @@ function tripStep(dt) {
     out.clip = 'idle';
     if (performance.now() >= trip.until) { const found = trip.found; startDrop(false); trip.found = found; }
   } else if (trip.phase === 'drop') {                           // parachute down to the bottom of the screen
-    out.clip = 'fly'; out.chute = Math.min(1, trip.t / 0.5);
+    out.clip = 'idle'; out.chute = Math.min(1, trip.t / 0.5);
     tripScale = Math.min(1, trip.t / 0.35);
     const vy = (trip.t < 0.6 ? 220 : 85) * k;
     trip.y += vy * dt;
@@ -566,7 +566,7 @@ function step(now) {
   pet.root.scale.setScalar(scale * tripScale);
   pet.root.visible = tripScale > 0.01;
   pet.update(brain, clip, dt);
-  props?.update(ACTIVITY_CLIPS.has(clip) ? clip : null, dt, { chute: tr?.chute || 0, rocket: tr?.rocket || 0, flame: tr?.flame || 0, dust });
+  props?.update(ACTIVITY_CLIPS.has(clip) ? clip : null, dt, { chute: forcedClip === 'chute' ? 1 : tr?.chute || 0, rocket: tr?.rocket || 0, flame: tr?.flame || 0, dust });
   dust = false;
   mood.typing = !!brain.typing;
 

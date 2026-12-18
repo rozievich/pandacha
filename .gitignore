@@ -9,3 +9,4 @@ pandacha_build.py
 pandacha_v2.py
 bulutcha.py
 .claude/
+dist-windows/

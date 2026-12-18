@@ -147,12 +147,12 @@ export class Brain {
         eyeOpen = 0.7; sx += 0.05; sy -= 0.05; jig = 0.02;
         hover = Math.max(0, Math.sin(t * 13)) * 2.5;          // stomping
         break;
-      case 'hit': eyeOpen = 0.1; sx += 0.18; sy -= 0.2; jig = 0.06; break;
+      case 'hit': eyeOpen = 0.1; sx += 0.04; sy -= 0.04; jig = 0.015; break;
       case 'held':                                            // dangling from the cursor
-        sy += 0.16 + Math.sin(t * 5) * 0.03; sx -= 0.09; eyeSize = 1.15; jig = 0.05; break;
-      case 'fly': sy += 0.1; sx -= 0.06; eyeSize = 1.25; jig = 0.06; break;
+        sy += 0.03 + Math.sin(t * 5) * 0.01; sx -= 0.015; eyeSize = 1.15; jig = 0.012; break;
+      case 'fly': sy += 0.025; sx -= 0.015; eyeSize = 1.25; jig = 0.012; break;
       case 'tickle':
-        happy = 1; jig = 0.07; hover = Math.abs(Math.sin(t * 14)) * 4; sx += Math.sin(t * 22) * 0.05; glow = 1.15; break;
+        happy = 1; jig = 0.02; hover = Math.abs(Math.sin(t * 14)) * 4; sx += Math.sin(t * 22) * 0.015; glow = 1.15; break;
       case 'think': eyeOpen = 0.85; break;
       // ---- things it does by itself (NotchIsland-style activities)
       case 'coffee': {
@@ -214,9 +214,9 @@ export class Brain {
     if (this.hitPulse > 0) {
       const k = this.hitPulse;
       const squash = k > 0.8 ? (1 - k) / 0.2 : k / 0.8;            // quick squash, slow spring back
-      sx += 0.24 * squash; sy -= 0.26 * squash;
-      sy += 0.06 * Math.sin((1 - k) * 18) * k;                      // springs back with a wobble
-      jig = Math.max(jig, 0.075 * k);
+      sx += 0.06 * squash; sy -= 0.07 * squash;                    // a small, firm squash: it keeps its shape
+      sy += 0.015 * Math.sin((1 - k) * 18) * k;
+      jig = Math.max(jig, 0.015 * k);
       eyeOpen = Math.min(eyeOpen, 0.08);
       happy = 0;
     }

@@ -44,17 +44,6 @@ const DRAW = {
     g.fillStyle = '#e8ebf1'; g.beginPath(); g.arc(38, 21, 5, 0, Math.PI * 2); g.fill();  // logo
     rr(g, 0, 40, 76, 5, 2.5); g.fillStyle = '#9aa1ad'; g.fill();                          // base
   }],
-  chute: [120, 70, (g) => {
-    const cols = ['#ff6b6b', '#ffd93d', '#6bcbff', '#ff6b6b', '#ffd93d', '#6bcbff'];
-    const n = cols.length;
-    for (let i = 0; i < n; i++) {                                                        // striped canopy
-      g.beginPath(); g.moveTo(60, 40);
-      g.arc(60, 40, 56, Math.PI + (i / n) * Math.PI, Math.PI + ((i + 1) / n) * Math.PI);
-      g.closePath(); g.fillStyle = cols[i]; g.fill();
-    }
-    g.strokeStyle = 'rgba(70,70,80,.7)'; g.lineWidth = 1;                                // strings
-    for (const x of [6, 32, 60, 88, 114]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(60, 69); g.stroke(); }
-  }],
   rocket: [36, 46, (g) => {
     g.fillStyle = '#e8ecf4';
     g.beginPath(); g.moveTo(18, 2); g.quadraticCurveTo(32, 16, 28, 34); g.lineTo(8, 34); g.quadraticCurveTo(4, 16, 18, 2); g.fill();
@@ -90,6 +79,56 @@ function quad(name) {
   return m;
 }
 
+// A real 3D parachute (like NotchIsland's): a shaded dome of red and cream panels with a
+// scalloped hem, many thin lines gathering into two straps that hold the pet by the head.
+function createParachute(W, H) {
+  const g = new THREE.Group();
+  const R = W * 0.78, DOME = R * 0.78, GORES = 10;
+  // stripes go round the dome (sphere u = longitude)
+  const tex = canvasTexture(GORES * 16, 8, (c) => {
+    for (let i = 0; i < GORES; i++) { c.fillStyle = i % 2 ? '#f1e6d6' : '#d8705c'; c.fillRect(i * 16, 0, 16, 8); }
+  });
+  const geo = new THREE.SphereGeometry(1, 64, 20, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  // scalloped hem: each panel's bottom edge bows up between two lines
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const ang = Math.atan2(z, x);
+    const k = 1 - y;                                                  // 1 at the hem
+    const bow = Math.abs(Math.sin((ang * GORES) / 2));
+    pos.setY(i, y + k * k * k * bow * 0.16);
+    const puff = 1 + 0.035 * bow * (1 - k);                           // panels bulge a little
+    pos.setX(i, x * puff); pos.setZ(i, z * puff);
+  }
+  geo.computeVertexNormals();
+  const dome = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0x2a1a16 }));
+  dome.scale.set(R, DOME, R * 0.9);
+  dome.rotation.y = Math.PI / GORES;                                  // a seam faces us, like the drawing
+  const top = H + R * 0.62;                                           // hem height above the feet
+  dome.position.y = top;
+  g.add(dome);
+  // lines from the hem to two gathering points, then two dark straps down into the head
+  const gather = [new THREE.Vector3(-5, H + 10, 4), new THREE.Vector3(5, H + 10, 4)];
+  const pts = [];
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + Math.PI / GORES;
+    const p = new THREE.Vector3(Math.cos(a) * R, top + 2, Math.sin(a) * R * 0.9);
+    pts.push(p, gather[Math.cos(a) < 0 ? 0 : 1]);
+  }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0xd4d7de, transparent: true, opacity: 0.9 }));
+  g.add(lines);
+  const strapMat = new THREE.MeshLambertMaterial({ color: 0x33415f });
+  for (const s of gather) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(3, 22, 2), strapMat);
+    strap.position.set(s.x, s.y - 10, s.z);
+    g.add(strap);
+  }
+  g.visible = false;
+  return g;
+}
+
 /**
  * Props live in the pet's own group (they scale and lean with it).
  * update() each frame with what the pet is doing.
@@ -98,7 +137,7 @@ export function createProps(root, box, eyeHeight) {
   const g = new THREE.Group();
   root.add(g);
   const P = {};
-  for (const n of ['mug', 'phone', 'paper', 'laptop', 'chute', 'rocket', 'flame']) { P[n] = quad(n); g.add(P[n]); }
+  for (const n of ['mug', 'phone', 'paper', 'laptop', 'rocket', 'flame']) { P[n] = quad(n); g.add(P[n]); }
   // particles: steam / thought dots / notes / dust
   const parts = [];
   function spawn(kind, x, y, vx, vy, life, size) {
@@ -109,6 +148,8 @@ export function createProps(root, box, eyeHeight) {
   }
   let t = 0, emit = 0;
   const W = box.w, H = box.h;
+  const chute = createParachute(W, H);
+  g.add(chute);
 
   function update(activity, dt, extra = {}) {
     t += dt;
@@ -145,11 +186,13 @@ export function createProps(root, box, eyeHeight) {
       if (emit > 0.6) { emit = 0; spawn('note', (Math.random() - 0.5) * W, H * 0.75, (Math.random() - 0.5) * 20, 22, 1.8, 0.7); }
     }
     // ---- trips
-    if (extra.chute > 0) {
-      P.chute.visible = true;
-      P.chute.position.set(Math.sin(t * 1.6) * 2, H + 26 + 20 * (1 - extra.chute), -5);
-      P.chute.rotation.z = Math.sin(t * 1.6) * 0.12;
-      P.chute.scale.setScalar(Math.max(0.05, extra.chute) * Math.max(0.7, W / 100));
+    chute.visible = extra.chute > 0;
+    if (chute.visible) {                                              // pops open, then sways gently
+      const o = Math.min(1, extra.chute);
+      const pop = o < 1 ? o * (1 + 0.25 * Math.sin(o * Math.PI)) : 1;
+      chute.scale.set(pop, Math.max(0.05, o), pop);
+      chute.rotation.z = Math.sin(t * 1.6) * 0.08;
+      chute.rotation.y = Math.sin(t * 0.7) * 0.25;
     }
     if (extra.rocket > 0) {
       P.rocket.visible = true;
