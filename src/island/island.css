@@ -76,3 +76,21 @@ body { font: 13px/1.3 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui,
 .ev.live .ev-time { color: #ff8a8a; }
 .ev.empty { color: #7d828c; }
 .mini-focus { color: #ffb37d; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* the pet visiting the island */
+.peek { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 46px; height: 22px; border-radius: 23px 23px 6px 6px;
+  display: flex; justify-content: center; align-items: center; gap: 7px; cursor: pointer; z-index: 3;
+  background: var(--peek, #39a6ff); box-shadow: 0 0 10px var(--peek, #39a6ff); animation: peek-in .5s cubic-bezier(.3,1.6,.5,1); }
+.peek i { width: 6px; height: 8px; border-radius: 50%; background: var(--peek-eye, #eaf6ff); animation: look 3.2s ease-in-out infinite, blink 4.1s infinite; }
+#island.expanded .peek { bottom: 6px; scale: .8; }
+@keyframes peek-in { from { transform: translate(-50%, 24px); } to { transform: translate(-50%, 0); } }
+@keyframes look { 0%, 100% { translate: 0 0; } 25% { translate: -3px 0; } 55% { translate: 3px 1px; } 75% { translate: 0 -1px; } }
+@keyframes blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 .1; } }
+#island.bump { animation: bump .45s cubic-bezier(.3,1.7,.5,1); }
+@keyframes bump { 40% { transform: translateX(-50%) scale(1.12, 1.25); } }
+#island.shake { animation: shake .6s linear; }
+@keyframes shake { 10%, 50%, 90% { transform: translateX(calc(-50% - 4px)) rotate(-1.5deg); } 30%, 70% { transform: translateX(calc(-50% + 4px)) rotate(1.5deg); } }
+.dust { position: absolute; left: 50%; top: 30px; width: 0; height: 0; pointer-events: none; }
+.dust b { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.75); filter: blur(1px);
+  animation: puff .8s ease-out forwards; }
+@keyframes puff { from { transform: translate(0, 0) scale(.6); opacity: .9; } to { transform: translate(var(--dx), var(--dy)) scale(1.8); opacity: 0; } }

@@ -230,3 +230,27 @@ export const LINES = {
 };
 
 export const appText = (lang) => (LINES[lang] || LINES.uz).app;
+
+// what the pets may say when they start doing something by themselves, and around island trips
+export const ACT_LINES = {
+  uz: {
+    coffee: ['Kofe vaqti ☕', 'Bir piyola kofe ichib olay'], paper: ['Qani, bugun nima yangiliklar bor ekan…'],
+    laptop: ['Men ham ishlayman! 💻', 'Siz ishlasangiz, men ham ishlayman'], phone: ['Bir telefonni ko‘rib olay…'],
+    stretch: ['Uhh, kerishib olay…'], squats: ['Sport! Bir, ikki…'], dance: ['♪ La-la-la ♪'], danceBig: ['Raqs vaqti! 🕺'],
+    think: ['Hmm… o‘ylab ko‘ray'], lookaround: ['Bu yerda nima gaplar…'],
+    tripGo: ['Orolchaga mehmonga boraman! 🚀', 'Hozir qaytaman, orolchani ko‘rib kelay!'],
+    back: ['Qaytdim! 🪂', 'Wiii! Yana shu yerdaman'], found: ['Topdingiz! 👀'], hello: ['Salom! 🪂'],
+  },
+  ru: {
+    coffee: ['Время кофе ☕'], paper: ['Что там нового…'], laptop: ['Я тоже работаю! 💻'], phone: ['Гляну в телефон…'],
+    stretch: ['Уф, потянусь…'], squats: ['Спорт! Раз, два…'], dance: ['♪ Ла-ла-ла ♪'], danceBig: ['Время танцевать! 🕺'],
+    think: ['Хмм… подумаю'], lookaround: ['Что тут происходит…'],
+    tripGo: ['Слетаю в гости к островку! 🚀'], back: ['Я вернулся! 🪂'], found: ['Нашли! 👀'], hello: ['Привет! 🪂'],
+  },
+  en: {
+    coffee: ['Coffee time ☕'], paper: ['Let’s see the news…'], laptop: ['I’m working too! 💻'], phone: ['Checking my phone…'],
+    stretch: ['Mmm, a little stretch…'], squats: ['Exercise! One, two…'], dance: ['♪ La-la-la ♪'], danceBig: ['Dance time! 🕺'],
+    think: ['Hmm… let me think'], lookaround: ['What’s going on here…'],
+    tripGo: ['Off to visit the island! 🚀'], back: ['I’m back! 🪂'], found: ['You found me! 👀'], hello: ['Hi! 🪂'],
+  },
+};

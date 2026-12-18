@@ -5,7 +5,7 @@
 // - talking to it → happy; the AI's answer sets the mood too
 // - you go idle → it falls asleep; you come back → it wakes up startled
 // - long work without a break / late night → it says so
-import { LINES } from './lines.js';
+import { LINES, ACT_LINES } from './lines.js';
 
 const PERSONALITY = {
   blob: { sadAfter: 12 * 60, sulkAfter: 30 * 60, fedUp: 'sulk', fedUpHold: 40, hurtHold: 25, chatterEvery: [110, 240], wanderEvery: [30, 80] },
@@ -13,12 +13,26 @@ const PERSONALITY = {
   spark: { sadAfter: 8 * 60, sulkAfter: 20 * 60, fedUp: 'angry', fedUpHold: 9, hurtHold: 15, chatterEvery: [80, 180], wanderEvery: [15, 45] },
 };
 
+// what each character likes to do when it has nothing to do (NotchIsland-style activities)
+const ACTIVITIES = {
+  blob: ['coffee', 'coffee', 'paper', 'laptop', 'phone', 'stretch', 'lookaround', 'think', 'dance'],
+  spark: ['dance', 'danceBig', 'squats', 'squats', 'phone', 'coffee', 'stretch', 'lookaround', 'laptop'],
+  ghost: ['lookaround', 'lookaround', 'think', 'paper', 'phone', 'coffee', 'dance', 'stretch'],
+};
+const ACT_LENGTH = { stretch: [5, 5.2], danceBig: [5, 7], dance: [7, 11], squats: [6, 9], lookaround: [6, 10], think: [6, 10] };
+export const ACTIVITY_CLIPS = new Set(['coffee', 'paper', 'laptop', 'phone', 'stretch', 'lookaround', 'think', 'dance', 'danceBig', 'squats']);
+
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export class Mood {
   constructor() {
     this.character = 'blob';
+    this.activities = true;
+    this.act = null;
+    this.nextAct = rand(12, 30);
+    this.nextTrip = rand(8, 16) * 60;
+    this.typing = false;
     this.lang = 'uz';
     this.wander = true;
     this.chatter = true;
@@ -39,6 +53,18 @@ export class Mood {
   }
 
   get p() { return PERSONALITY[this.character] || PERSONALITY.blob; }
+  /** Time to visit the island? (asked by the main loop, which knows whether it can) */
+  wantsTrip() {
+    if (this.nextTrip > 0) return false;
+    this.nextTrip = rand(12, 25) * 60;
+    return true;
+  }
+
+  actLine(name) {
+    const set = (ACT_LINES[this.lang] || ACT_LINES.uz)[name];
+    return set ? pick(set) : undefined;
+  }
+
   line(key) {
     const set = (LINES[this.lang] || LINES.uz)[this.character] || LINES.uz.blob;
     return pick(set[key] || LINES.uz.blob[key]);
@@ -172,13 +198,35 @@ export class Mood {
         clip = 'walk';
       } else {
         this.nextWander -= dt;
-        if (this.nextWander <= 0) {
+        if (this.nextWander <= 0 && !this.act) {
           this.walk = { dir: Math.random() < 0.5 ? -1 : 1, left: rand(80, 320) };
           this.nextWander = rand(...p.wanderEvery);
         }
       }
     } else if (clip !== 'walk') {
       this.walk = null;
+    }
+
+    // doing something by itself now and then (coffee, reading, a dance…); a trip to the island rarely
+    if (clip === 'idle' && !this.walk && this.activities) {
+      if (this.act) {
+        this.act.left -= dt;
+        if (this.act.left <= 0) this.act = null;
+        else clip = this.act.name;
+      } else {
+        this.nextAct -= dt;
+        if (this.nextAct <= 0) {
+          this.nextAct = rand(20, 55);
+          const list = ACTIVITIES[this.character] || ACTIVITIES.blob;
+          const name = this.typing && Math.random() < 0.4 ? 'laptop' : pick(list);   // copies you when you type
+          this.act = { name, left: rand(...(ACT_LENGTH[name] || [9, 16])) };
+          clip = name;
+          if (this.chatter && Math.random() < 0.3) say = this.actLine(name);
+        }
+      }
+      this.nextTrip -= dt;
+    } else if (clip !== 'idle' && !ACTIVITY_CLIPS.has(clip)) {
+      this.act = null;
     }
 
     // small talk now and then

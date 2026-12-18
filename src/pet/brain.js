@@ -33,6 +33,16 @@ class Fatigue {
   }
 }
 
+// where the eyes go while busy (x right, y up, screen px from the eyes)
+const ACT_GAZE = {
+  phone: () => ({ x: 40, y: -120 }),
+  paper: (t) => ({ x: -90 + ((t * 45) % 180), y: -70 - Math.floor((t * 45) / 180) % 3 * 12 }),   // reading lines
+  laptop: (t) => ({ x: Math.sin(t * 0.7) * 40, y: -110 }),
+  coffee: () => ({ x: 70, y: -40 }),
+  lookaround: (t) => ({ x: Math.sin(t * 0.9) * 320 + (Math.sin(t * 2.3) > 0.7 ? 120 : 0), y: Math.sin(t * 0.55) * 90 }),
+  think: (t) => ({ x: 110 + Math.sin(t * 0.4) * 20, y: 200 }),
+};
+
 export class Brain {
   constructor() {
     this.t = 0;
@@ -78,6 +88,7 @@ export class Brain {
 
     // input without the mouse moving = typing
     const typing = idle < 1.2 && this.mouseSpeed < 40;
+    this.typing = typing;
     if (typing && Math.random() < dt * 4) this.keyPulse = 1;
     if (this.wasIdle > 40 && idle < 1) this.startle();       // "oh! you're back"
     this.wasIdle = idle;
@@ -92,6 +103,8 @@ export class Brain {
     if (this.glance && this.glance.left > 0) {
       this.glance.left -= dt;
       target = { x: this.glance.x - eyes.x, y: eyes.y - this.glance.y };
+    } else if (ACT_GAZE[clip]) {
+      target = ACT_GAZE[clip](t);                                  // busy with something: looks at it
     } else if (typing) {
       target = { x: toMouse.x * 0.3, y: -260 };                   // down at the keyboard
     } else {
@@ -141,6 +154,36 @@ export class Brain {
       case 'tickle':
         happy = 1; jig = 0.07; hover = Math.abs(Math.sin(t * 14)) * 4; sx += Math.sin(t * 22) * 0.05; glow = 1.15; break;
       case 'think': eyeOpen = 0.85; break;
+      // ---- things it does by itself (NotchIsland-style activities)
+      case 'coffee': {
+        const cyc = t % 4.2, sip = cyc > 2.8 ? Math.sin(((cyc - 2.8) / 1.4) * Math.PI) : 0;
+        happy = 0.35 + 0.5 * sip; eyeOpen = 1 - 0.75 * sip; sy += 0.03 * sip; break;
+      }
+      case 'phone': eyeOpen = 0.8; happy = Math.sin(t * 0.8) > 0.85 ? 0.8 : 0.1; break;
+      case 'paper': eyeOpen = 0.85; break;
+      case 'laptop':
+        eyeOpen = 0.78; sy += Math.abs(Math.sin(t * 11)) * 0.015; jig = 0.016; break;
+      case 'stretch': {
+        const k = Math.max(0, Math.sin((t % 5) / 5 * Math.PI));     // slowly up, hold, down
+        sy += 0.24 * k; sx -= 0.1 * k; eyeOpen = 1 - 0.95 * k; happy = 0.4 * k; hover = 2 * k; break;
+      }
+      case 'squats': {
+        const ph = (Math.sin(t * 3.4) + 1) / 2;
+        sy -= 0.16 * ph; sx += 0.09 * ph; hover = (1 - ph) * 3; jig = 0.02; break;
+      }
+      case 'lookaround': eyeSize = 1.08; break;
+      case 'dance': {
+        happy = 1; glow = 1.12; jig = 0.035;
+        const beat = Math.abs(Math.sin(t * 5.2));
+        hover = beat * 8; sy += beat < 0.2 ? -0.1 : 0.04; sx += beat < 0.2 ? 0.08 : -0.02;
+        break;
+      }
+      case 'danceBig': {
+        happy = 1; glow = 1.15; jig = 0.045;
+        const ph = (t * 1.3) % 1, jump = Math.sin(Math.min(1, ph / 0.55) * Math.PI);
+        hover = ph < 0.55 ? jump * 26 : 0; sy += ph > 0.55 && ph < 0.65 ? -0.16 : 0.08 * jump; sx += ph > 0.55 && ph < 0.65 ? 0.12 : 0;
+        break;
+      }
       case 'sad': eyeOpen = 0.8; sy -= 0.04; glow = 0.92; break;
       case 'sulk': sx += 0.03; sy -= 0.03; break;
     }
@@ -192,12 +235,15 @@ export class Brain {
     ease(this, 'hover', hover, 14, dt); ease(this, 'sx', sx, 12, dt); ease(this, 'sy', sy, 12, dt);
     ease(this, 'eyeOpen', eyeOpen, 22, dt); ease(this, 'eyeSize', eyeSize, 12, dt);
     ease(this, 'happy', happy, 8, dt); ease(this, 'glow', glow, 4, dt); ease(this, 'jiggle', jig, 6, dt);
-    ease(this, 'lean', -this.gaze.x * 0.1, 6, dt);
+    const sway = clip === 'dance' ? Math.sin(this.t * 2.6) * 0.22 : clip === 'squats' ? 0 : 0;
+    ease(this, 'lean', -this.gaze.x * 0.1 + sway, 6, dt);
+    // a full turn in the air for the big dance
+    this.spinY = clip === 'danceBig' ? ((this.t * 1.3) % 1 < 0.55 ? ((this.t * 1.3) % 1) / 0.55 * Math.PI * 2 : 0) : 0;
     ease(this, 'nod', -this.gaze.y * 0.08 + (typing ? 0.06 : 0) + this.keyPulse * 0.04, 8, dt);
 
     ease(this, 'ouch', this.hitPulse > 0.15 ? 1 : 0, 18, dt);
     ease(this, 'knock', this.hitPulse > 0 ? -this.hitSide * 0.3 * Math.sin(this.hitPulse * Math.PI) : 0, 20, dt);
-    ease(this, 'joyK', ['laugh', 'dance', 'wave', 'tickle'].includes(clip) || this.happy > 0.6 ? 1 : 0, 6, dt);
+    ease(this, 'joyK', ['laugh', 'dance', 'danceBig', 'wave', 'tickle'].includes(clip) || this.happy > 0.6 ? 1 : 0, 6, dt);
     ease(this, 'sadK', clip === 'sad' ? 1 : 0, 5, dt);
     ease(this, 'angryK', clip === 'angry' ? 1 : 0, 6, dt);
     ease(this, 'sulkK', clip === 'sulk' ? 1 : 0, 5, dt);

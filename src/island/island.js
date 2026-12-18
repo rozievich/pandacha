@@ -74,6 +74,39 @@ function sayViaPet(text, extra = {}) {
 }
 const day = createDay({ $, api, say: sayViaPet, getSettings: () => settings });
 
+// ---------- the pet's visits (it flies in, peeks out, the island shakes, it parachutes down)
+const PEEK = { blob: ['#2f9bff', '#eaf6ff'], spark: ['#ff8a1a', '#2b1206'], ghost: ['#eef0ff', '#1d1830'] };
+function islandAnim(cls) {
+  island.classList.remove('bump', 'shake');
+  void island.offsetWidth;
+  island.classList.add(cls);
+  setTimeout(() => island.classList.remove(cls), 700);
+}
+function puffDust() {
+  const d = $('dust');
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement('b');
+    b.style.setProperty('--dx', `${(Math.random() - 0.5) * 140}px`);
+    b.style.setProperty('--dy', `${10 + Math.random() * 30}px`);
+    b.style.left = `${(Math.random() - 0.5) * 60}px`;
+    d.appendChild(b);
+    setTimeout(() => b.remove(), 900);
+  }
+}
+function petFx({ kind, character }) {
+  const peek = $('peek');
+  const [c, eye] = PEEK[character] || PEEK.blob;
+  peek.style.setProperty('--peek', c);
+  peek.style.setProperty('--peek-eye', eye);
+  if (kind === 'open') islandAnim('bump');
+  if (kind === 'peek') { peek.hidden = false; }
+  if (kind === 'shake') islandAnim('shake');
+  if (kind === 'drop') { peek.hidden = true; islandAnim('bump'); puffDust(); }
+}
+$('peek').addEventListener('click', () => { if (isTauri) emit('pet-out', {}).catch(() => {}); else petFx({ kind: 'drop' }); });
+if (isTauri) listen('island-fx', (e) => petFx(e.payload || {}));
+window.__island = { petFx };
+
 // ---------- clock
 const pad = (n) => String(n).padStart(2, '0');
 function tickClock() {

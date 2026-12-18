@@ -4,7 +4,8 @@ import { createBlob } from './blob.js';
 import { createSpark } from './spark.js';
 import { createGhost } from './ghost.js';
 import { Brain } from './brain.js';
-import { Mood } from './mood.js';
+import { Mood, ACTIVITY_CLIPS } from './mood.js';
+import { createProps } from './props.js';
 import { appText } from './lines.js';
 import { platform, isTauri } from './platform.js';
 import { invoke } from '@tauri-apps/api/core';
@@ -84,6 +85,8 @@ function applySettings(s) {
     pet = mood.character === 'spark' ? createSpark() : mood.character === 'ghost' ? createGhost() : createBlob();
     tilt.add(pet.root);
     scene.add(pet.shadow);
+    props?.dispose();
+    props = createProps(pet.root, pet.box, pet.eyeHeight);
     history = [];
     brain.hop();
   }
@@ -94,7 +97,7 @@ function applySettings(s) {
 // ---------- layout / hit-testing (CSS px, origin top-left of the window)
 function charRect() {
   const w = pet.box.w * scale, h = pet.box.h * scale + brain.hover * scale;
-  return { x: innerWidth / 2 - w / 2, y: innerHeight - FOOT - h, w, h };
+  return { x: innerWidth / 2 - w / 2, y: innerHeight - FOOT - h - lift, w, h };
 }
 const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 function domRect(el) {
@@ -271,6 +274,7 @@ let flight = null;     // { vx, vy } physical px / s
 let vel = { x: 0, y: 0 };
 let spin = 0;
 function grab() {
+  if (trip) { trip = null; tripScale = 1; lift = 0; }
   mood.walk = null;
   flight = null;
   if (!isTauri) { platform.startDrag(); return; }
@@ -392,6 +396,121 @@ if (isTauri) {
   }));
 }
 
+// ---------- trips to the island, like NotchIsland's companion going in and out of the notch:
+// a rocket up → it slips inside → peeks out of the island → the island shakes → parachute down.
+let props = null;
+let trip = null;          // { phase, t, ... }
+let tripScale = 1;
+let lift = 0;            // CSS px: the pet drawn higher inside its window (macOS keeps windows below the menu bar)
+function placeAt(x, y) {
+  const wy = Math.max(y, platform.area.y);
+  lift = Math.max(0, (wy - y) / platform.scale);
+  platform.setPos(x, wy);
+}
+let dust = false;
+const ISLAND_H = 32;      // collapsed island height, CSS px
+function fx(kind, extra = {}) {
+  if (!isTauri) return;
+  import('@tauri-apps/api/event').then(({ emit }) => emit('island-fx', { kind, character: mood.character, ...extra })).catch(() => {});
+}
+if (isTauri) {
+  import('@tauri-apps/api/event').then(({ listen }) => listen('pet-out', () => {
+    if (trip?.phase === 'inside') { trip.until = 0; trip.found = true; }
+  }));
+}
+const floorY = () => platform.area.y + platform.area.h - innerHeight * platform.scale;
+const xForCenter = (cx) => cx - (innerWidth * platform.scale) / 2;
+const yForFeet = (fy) => fy - (innerHeight - FOOT) * platform.scale;
+function canTrip() {
+  return isTauri && platform.area && !trip && !held && !flight && !chatOpen && !mood.asleep && !mood.busy && !mood.override
+    && settings?.island !== false && speakingUntil < performance.now();
+}
+function startTrip() {
+  trip = { phase: 'launch', t: 0 };
+  mood.walk = null; mood.act = null;
+  if (!chatOpen) say(mood.actLine('tripGo') || '🚀', { seconds: 2.5 });
+}
+function startDrop(hello) {
+  const k = platform.scale, a = platform.area;
+  const x = xForCenter(a.x + a.w / 2), y = yForFeet(a.y + (ISLAND_H + 2) * k + pet.box.h * scale * k);
+  placeAt(x, y);
+  trip = { phase: 'drop', t: 0, x, y, hello };
+  tripScale = 0;
+  fx('drop');
+}
+let lastPhase = null;
+let tripClock = 0;
+function tripStep(dt) {
+  if (dev?.trip && (trip?.phase || null) !== lastPhase) {
+    lastPhase = trip?.phase || null;
+    const ph = lastPhase;
+    platform.win?.outerPosition().then((p) => platform.log(`trip ${ph} at ${p.x},${p.y} (wanted ${Math.round(platform.pos.x)},${Math.round(platform.pos.y)}, lift ${Math.round(lift)}) area ${JSON.stringify(platform.area)}`)).catch(() => {});
+  }
+  if (!trip) { tripClock = 0; return null; }
+  // the trip runs on real time: frames can be slowed down while the pet is hidden or off-screen
+  const nowT = performance.now();
+  dt = tripClock ? Math.min(0.5, (nowT - tripClock) / 1000) : dt;
+  tripClock = nowT;
+  const k = platform.scale, a = platform.area;
+  trip.t += dt;
+  const out = { clip: null, chute: 0, rocket: 0, flame: 0 };
+  if (trip.phase === 'launch') {                                // crouch on a little rocket
+    out.clip = 'squats'; out.rocket = Math.min(1, trip.t / 0.3); out.flame = trip.t > 0.6 ? 1 : 0;
+    if (trip.t > 0.9) {
+      trip = { phase: 'up', t: 0, x0: platform.pos.x, y0: platform.pos.y,
+        x1: xForCenter(a.x + a.w / 2), y1: yForFeet(a.y + (ISLAND_H * 0.6) * k + pet.box.h * scale * k * 0.35) };
+      trip.dur = Math.max(0.9, Math.hypot(trip.x1 - trip.x0, trip.y1 - trip.y0) / (900 * k));
+    }
+  } else if (trip.phase === 'up') {                             // whoosh up to the island
+    out.clip = 'fly'; out.rocket = 1; out.flame = 1;
+    const u = Math.min(1, trip.t / trip.dur), e = u * u * (3 - 2 * u);
+    placeAt(trip.x0 + (trip.x1 - trip.x0) * e, trip.y0 + (trip.y1 - trip.y0) * (u * u));
+    if (u >= 1) { trip = { phase: 'enter', t: 0 }; fx('open'); }
+  } else if (trip.phase === 'enter') {                          // slips inside
+    out.clip = 'fly'; out.rocket = Math.max(0, 1 - trip.t * 3);
+    tripScale = Math.max(0, 1 - trip.t / 0.4);
+    if (trip.t > 0.45) { tripScale = 0; trip = { phase: 'inside', t: 0, until: performance.now() + (20 + Math.random() * 30) * 1000 }; fx('peek'); }
+  } else if (trip.phase === 'inside') {                         // peeking out of the island
+    out.clip = 'idle';
+    // wall-clock: while nothing is drawn the window's timers may be slowed down
+    if (performance.now() >= trip.until) {
+      const found = trip.found;
+      fx('shake');
+      trip = { phase: 'shake', t: 0, found, until: performance.now() + 700 };
+    }
+  } else if (trip.phase === 'shake') {
+    out.clip = 'idle';
+    if (performance.now() >= trip.until) { const found = trip.found; startDrop(false); trip.found = found; }
+  } else if (trip.phase === 'drop') {                           // parachute down to the bottom of the screen
+    out.clip = 'fly'; out.chute = Math.min(1, trip.t / 0.5);
+    tripScale = Math.min(1, trip.t / 0.35);
+    const vy = (trip.t < 0.6 ? 220 : 85) * k;
+    trip.y += vy * dt;
+    const x = trip.x + Math.sin(trip.t * 1.6) * 14 * k;
+    if (trip.y >= floorY()) {
+      platform.setPos(trip.x, floorY());
+      platform.savePosition();
+      const l = trip.hello ? mood.actLine('hello') : trip.found ? mood.actLine('found') : mood.actLine('back');
+      if (l && !chatOpen) setTimeout(() => say(l, { seconds: 3 }), 250);
+      trip = null; tripScale = 1; dust = true; lift = 0;
+      brain.land(0.55);
+      mood.override = { clip: 'danceBig', left: 2.6 };          // a little dance after landing
+      return { clip: 'hit', chute: 0, rocket: 0, flame: 0 };
+    }
+    placeAt(x, trip.y);
+  }
+  return out;
+}
+// the entrance: it parachutes down from the island when the app starts
+if (isTauri) {
+  setTimeout(function tryEnter() {
+    if (forcedClip || snapshotting) return;
+    if (!platform.area || !pet) return setTimeout(tryEnter, 500);
+    if (settings?.island === false) return;
+    startDrop(true);
+  }, 1400);
+}
+
 // ---------- main loop
 let last = performance.now();
 let idle = 0;
@@ -419,8 +538,12 @@ function step(now) {
   // feelings → what the body does
   let { clip, say: line } = mood.update(dt, idle);
   const air = physics(dt);
-  platform.flying = !!(held || flight);
   if (air) { clip = air; mood.walk = null; }
+  if (!trip && !air && canTrip() && mood.wantsTrip()) startTrip();
+  const tr = tripStep(dt);
+  if (tr?.clip) { clip = tr.clip; mood.walk = null; }
+  platform.flying = !!(held || flight || trip);
+  pet.shadow.visible = !trip;
   if (forcedClip) clip = forcedClip;
   if (line && speakingUntil < now && !chatOpen) say(line, { seconds: 6 });
 
@@ -438,13 +561,19 @@ function step(now) {
   const eyes = { x: innerWidth / 2, y: innerHeight - FOOT - (brain.hover + pet.eyeHeight) * scale };
   brain.update(dt, clip, { mouse, eyes, idle });
 
-  pet.root.position.y = brain.hover * scale;
-  pet.root.rotation.set(brain.nod, yaw * pet.yawK, brain.lean + brain.knock + spin);
+  pet.root.position.y = brain.hover * scale + lift;
+  pet.root.rotation.set(brain.nod, yaw * pet.yawK + (brain.spinY || 0), brain.lean + brain.knock + spin);
+  pet.root.scale.setScalar(scale * tripScale);
+  pet.root.visible = tripScale > 0.01;
   pet.update(brain, clip, dt);
+  props?.update(ACTIVITY_CLIPS.has(clip) ? clip : null, dt, { chute: tr?.chute || 0, rocket: tr?.rocket || 0, flame: tr?.flame || 0, dust });
+  dust = false;
+  mood.typing = !!brain.typing;
 
   // click-through everywhere except the character and the open UI
-  const hits = [charRect(), domRect(bubble), chatOpen ? domRect(chat) : null].filter(Boolean);
-  const overPet = inside(mouse, charRect());
+  const petHit = trip && trip.phase !== 'drop' ? null : charRect();
+  const hits = [petHit, domRect(bubble), chatOpen ? domRect(chat) : null].filter(Boolean);
+  const overPet = petHit ? inside(mouse, petHit) : false;
   platform.setIgnoreCursor(!hits.some((r) => inside(mouse, r)) && !down);
 
   // petting: the cursor gently strokes back and forth over it (no button held)
@@ -472,6 +601,8 @@ function step(now) {
 const s = await platform.init();
 const params = new URLSearchParams(location.search);
 const dev = await platform.devOptions();
+const snapshotting = !!dev.snapshot;
+if (dev.trip) setTimeout(() => { mood.nextTrip = 0; }, 6000);   // testing aid: PANDACHA_TRIP=1
 forcedClip = params.get('clip') || dev.clip;
 applySettings({ ...s, character: dev.character || s.character, size: +(params.get('size') || s.size) });
 platform.onSettings(applySettings);
@@ -490,4 +621,4 @@ if (dev.snapshot) {
     platform.devSnapshot(canvas.toDataURL('image/png'));
   }, 2500);
 }
-window.__pet = { mood, brain, say, hit: hitPet, setClip: (c) => { forcedClip = c; } };
+window.__pet = { mood, brain, say, hit: hitPet, setClip: (c) => { forcedClip = c; }, trip: () => startTrip(), props: () => props };
