@@ -49,7 +49,10 @@ const api = isTauri
       frontApp: () => invoke('front_app'),
     }
   : {
-      settings: async () => ({ ...settings, calendar_url: location.search.includes('music') ? 'demo' : '', focus_minutes: 25 }),
+      settings: async () => {
+        const q = new URLSearchParams(location.search);   // preview: ?music&prayer=0&weather=0
+        return { ...settings, calendar_url: q.has('music') ? 'demo' : '', focus_minutes: 25, prayer: q.get('prayer') !== '0', weather: q.get('weather') !== '0' };
+      },
       battery: async () => ({ percent: 76, charging: false }),
       nowPlaying: async () => (new URLSearchParams(location.search).has('music')
         ? { app: 'Spotify', title: 'Bohemian Rhapsody', artist: 'Queen', album: 'A Night at the Opera', playing: true,

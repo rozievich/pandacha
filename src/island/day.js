@@ -84,11 +84,13 @@ export function createDay({ $, api, say, getSettings }) {
     if (place?.city !== city) { place = await locate(city).catch(() => null) || { city, lat: null, lon: null }; prayers = null; }
   }
   async function refreshPrayers() {
+    if (getSettings().prayer === false) { prayers = null; render(); return; }
     await refreshPlace();
     prayers = await prayerTimes(place.city, place.lat, place.lon).catch(() => null);
     render();
   }
   async function refreshWeather() {
+    if (getSettings().weather === false) { weather = null; render(); return; }
     await refreshPlace();
     if (place.lat == null) return;
     try {
@@ -142,7 +144,7 @@ export function createDay({ $, api, say, getSettings }) {
   function remind() {
     const now = Date.now();
     if (focus && now >= focus.until) stopFocus(true);
-    if (getSettings().prayer !== false && prayers) {
+    if (getSettings().prayer !== false && getSettings().prayer_remind !== false && prayers) {
       const n = nextPrayer(prayers.times);
       const k = `p:${new Date().toDateString()}:${n.name}`;
       if (n.inMin <= 10 && n.inMin >= 8 && !reminded.has(k)) { reminded.add(k); say(t.prayerSoon(t.prayers[n.name], n.at)); }
@@ -161,6 +163,7 @@ export function createDay({ $, api, say, getSettings }) {
   function render() {
     const s = getSettings();
     // weather
+    $('weather').hidden = s.weather === false;
     $('weather').textContent = weather ? `${ICON(weather.code, weather.night)} ${weather.temp}° ${weatherText(weather.code)} · ${weather.max}°/${weather.min}°` : place?.city || '';
     $('weather').title = place?.city || '';
     // prayers

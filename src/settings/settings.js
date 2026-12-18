@@ -4,7 +4,7 @@ import './settings.css';
 
 const $ = (id) => document.getElementById(id);
 const isTauri = '__TAURI_INTERNALS__' in window;
-const FIELDS = ['size', 'language', 'model', 'api_key', 'wander', 'chatter', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'calendar_url', 'focus_minutes'];
+const FIELDS = ['size', 'language', 'model', 'api_key', 'wander', 'chatter', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'prayer_remind', 'weather', 'calendar_url', 'focus_minutes'];
 
 let current = {};
 
@@ -49,5 +49,5 @@ $('close').addEventListener('click', () => { if (isTauri) getCurrentWindow().clo
 fill(isTauri ? await invoke('get_settings') : {
   character: 'blob', size: 1, language: 'uz', model: 'claude-opus-5-5', api_key: '',
   wander: true, chatter: true, screen_enabled: true, autostart: false,
-  island: true, lyrics: true, seconds: false, companion: true, watch_screen: false, summary: true, speak: false, city: 'Toshkent', prayer: true, calendar_url: '', focus_minutes: 25,
+  island: true, lyrics: true, seconds: false, companion: true, watch_screen: false, summary: true, speak: false, city: 'Toshkent', prayer: true, prayer_remind: true, weather: true, calendar_url: '', focus_minutes: 25,
 });

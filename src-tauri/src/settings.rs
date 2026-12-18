@@ -33,8 +33,12 @@ pub struct Settings {
     pub speak: bool,
     /// City for prayer times and weather (an islomapi.uz region name works best in Uzbekistan).
     pub city: String,
-    /// Remind 10 minutes before each prayer.
+    /// Show prayer times on the island.
     pub prayer: bool,
+    /// Remind 10 minutes before each prayer.
+    pub prayer_remind: bool,
+    /// Show the weather on the island.
+    pub weather: bool,
     /// Private iCal address of the user's calendar (stays on this computer).
     pub calendar_url: String,
     /// Length of a focus session, minutes.
@@ -67,6 +71,8 @@ impl Default for Settings {
             speak: false,
             city: "Toshkent".into(),
             prayer: true,
+            prayer_remind: true,
+            weather: true,
             calendar_url: String::new(),
             focus_minutes: 25,
             island: true,

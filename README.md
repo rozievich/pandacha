@@ -13,6 +13,7 @@ Kompyuter ekranida yashaydigan kichik AI do'st. U ekran bo'ylab yuradi, kayfiyat
   - Sozlamalarga kalendaringizning maxfiy iCal (.ics) havolasini qo'yasiz (Google Calendar yoki Outlook). Shunda orolchada bugungi va ertangi uchrashuvlar chiqadi.
   - Uchrashuvdan 10 daqiqa oldin va boshlanganda personaj aytadi.
   - Takrorlanadigan uchrashuvlardan faqat har kungi va har haftalikilari hisobga olinadi.
+- **Yoqish/o'chirish:** Sozlamalar → Kun rejasi bo'limida namoz vaqtlari, namoz eslatmasi va ob-havoni alohida yoqib-o'chirsa bo'ladi.
 - **Fokus taymeri:**
   - Orolchadagi 🎯 tugmasi bilan ishga tushadi (sukut bo'yicha 25 daqiqa). Yig'iq orolchada qolgan vaqt ko'rinib turadi.
   - Fokus paytida personaj hazil qilmaydi.
