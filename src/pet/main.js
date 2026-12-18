@@ -12,7 +12,7 @@ import { invoke } from '@tauri-apps/api/core';
 import './pet.css';
 
 const FOOT = 10;                                   // feet above the window's bottom edge (CSS px)
-const BASE = { blob: 0.62, spark: 0.62, ghost: 0.62 };         // character scale at size 1 (the NotchIsland size)
+const BASE = { blob: 0.75, spark: 0.75, ghost: 0.75 };         // character scale at size 1: about 60 px wide
 const WALK_SPEED = { blob: 22, spark: 30, ghost: 26 };        // CSS px per second
 
 const canvas = document.getElementById('stage');
@@ -79,7 +79,7 @@ function applySettings(s) {
   screenBtn.title = text.screen;
   screenBtn.hidden = !s.screen_enabled;
   if (!s.screen_enabled) setScreen(false);
-  scale = (BASE[mood.character] || 0.62) * Math.min(1.6, Math.max(0.6, +s.size || 1));
+  scale = (BASE[mood.character] || 0.75) * Math.min(1.6, Math.max(0.6, +s.size || 1));
   if (changed) {
     if (pet) { tilt.remove(pet.root); scene.remove(pet.shadow); }
     pet = mood.character === 'spark' ? createSpark() : mood.character === 'ghost' ? createGhost() : createBlob();
