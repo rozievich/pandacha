@@ -641,8 +641,9 @@ function step(now) {
   pet.root.scale.setScalar(scale * tripScale);
   pet.root.visible = tripScale > 0.01;
   pet.update(brain, clip, dt);
-  props?.update(ACTIVITY_CLIPS.has(clip) ? clip : null, dt, { chute: forcedClip === 'chute' ? 1 : tr?.chute || 0, rocket: tr?.rocket || 0, flame: tr?.flame || 0, dust });
+  props?.update(ACTIVITY_CLIPS.has(clip) ? clip : null, dt, { stroking: mood.stroking > 0 || forcedClip === 'petting', chute: forcedClip === 'chute' ? 1 : tr?.chute || 0, rocket: tr?.rocket || 0, flame: tr?.flame || 0, dust });
   dust = false;
+  mood.stroking = Math.max(0, (mood.stroking || 0) - dt);
   mood.typing = !!brain.typing;
 
   // click-through everywhere except the character and the open UI

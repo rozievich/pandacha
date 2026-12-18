@@ -132,23 +132,32 @@ export class Mood {
     return this.line('tickle');
   }
 
-  /** The mouse is stroking it. Returns a line once it has been stroked long enough. */
+  /**
+   * The mouse is stroking it (cursor gently moving over it, no button). Returns a line once it has
+   * been stroked long enough. It always forgives in the end and cheers up with a little dance;
+   * Uchqun just needs a bit more stroking when it is angry.
+   */
   petting(dt) {
     if (this.asleep || this.busy) return null;
     this.pets += dt;
+    this.stroking = 0.3;                                              // hearts while being stroked
     if (this.pets < 1.4) return null;
-    this.pets = -4;                       // don't repeat right away
-    if (this.override?.clip === 'angry' && Math.random() < 0.6) {     // Uchqun: "don't touch me!"
-      this.override.left = Math.max(4, this.override.left - 4);
+    this.pets = -2.5;                                                 // don't repeat right away
+    if (this.override?.clip === 'angry' && (this.calmTries = (this.calmTries || 0) + 1) < 2) {
+      this.override.left = Math.max(4, this.override.left - 6);     // Uchqun: "don't touch me!"… then softens
       return this.line('sulkPoke');
     }
-    this.upsetHits = 0;
-    const upset = this.sore > 0.5 || ['sad', 'sulk', 'angry', 'away', 'vanish'].includes(this.override?.clip);
+    this.calmTries = 0;
+    const upset = this.sore > 0.5 || ['sad', 'sulk', 'angry', 'away', 'vanish'].includes(this.override?.clip) || this.lonely > this.p.sadAfter;
     this.sore = 0;
     this.lonely = 0;
+    this.upsetHits = 0;
     this.afterAnger = false;
-    this.override = { clip: 'laugh', left: 2.5 };
-    return upset || Math.random() < 0.5 ? this.line('petted') : null;
+    this.override = upset
+      ? { clip: 'laugh', left: 1.8, then: { clip: this.character === 'spark' ? 'danceBig' : 'dance', left: 4 } }
+      : { clip: 'laugh', left: 2.5 };
+    if (upset) return this.line('forgiven');
+    return Math.random() < 0.5 ? this.line('petted') : null;
   }
 
   /** The user opened the chat. */
@@ -201,7 +210,7 @@ export class Mood {
       this.override.left -= dt;
       if (this.override.left <= 0) {
         const was = this.override.clip;
-        this.override = null;
+        this.override = this.override.then || null;                 // e.g. laugh → happy dance
         if (was === 'angry' && this.afterAnger) {
           this.afterAnger = false;
           this.override = { clip: 'sulk', left: 20 };

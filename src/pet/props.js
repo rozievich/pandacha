@@ -58,6 +58,14 @@ const DRAW = {
     g.fillStyle = grad; g.beginPath(); g.moveTo(3, 2); g.quadraticCurveTo(10, 30, 17, 2); g.fill();
   }],
   dot: [16, 16, (g) => { g.fillStyle = '#ffffff'; g.strokeStyle = '#c9d2e3'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, 8, 6, 0, Math.PI * 2); g.fill(); g.stroke(); }],
+  heart: [20, 18, (g) => {
+    g.fillStyle = '#ff6f9f';
+    g.beginPath(); g.moveTo(10, 17);
+    g.bezierCurveTo(-3, 8, 3, -2, 10, 4.5);
+    g.bezierCurveTo(17, -2, 23, 8, 10, 17);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(6.2, 6.2, 1.8, 0, Math.PI * 2); g.fill();
+  }],
   note: [18, 22, (g) => { g.fillStyle = '#7b6cff'; g.font = 'bold 20px sans-serif'; g.fillText('♪', 1, 18); }],
   puff: [20, 20, (g) => {
     const grad = g.createRadialGradient(10, 10, 0, 10, 10, 10);
@@ -147,7 +155,7 @@ export function createProps(root, box, eyeHeight) {
     g.add(m);
     parts.push({ m, kind, x, y, vx, vy, t: 0, life, size });
   }
-  let t = 0, emit = 0;
+  let t = 0, emit = 0, heartT = 0;
   const W = box.w, H = box.h;
   const chute = createParachute(W, H);
   g.add(chute);
@@ -185,6 +193,11 @@ export function createProps(root, box, eyeHeight) {
     } else if (a === 'dance' || a === 'danceBig') {
       emit += dt;
       if (emit > 0.6) { emit = 0; spawn('note', (Math.random() - 0.5) * W, H * 0.75, (Math.random() - 0.5) * 20, 22, 1.8, 0.7); }
+    }
+    // ---- being stroked: little hearts float up
+    if (extra.stroking) {
+      heartT += dt;
+      if (heartT > 0.22) { heartT = 0; spawn('heart', (Math.random() - 0.5) * W * 0.7, H * 0.8, (Math.random() - 0.5) * 18, 34, 1.3, 0.65 + Math.random() * 0.35); }
     }
     // ---- trips
     chute.visible = extra.chute > 0;

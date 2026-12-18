@@ -261,6 +261,7 @@ export const ACT_LINES = {
 const MOODS = {
   uz: {
     blob: {
+      forgiven: ['Mayli, kechirdim! 💙 Endi quvnoqman!', 'Hi-hi, yarashdik! ☁️', 'Siz yaxshisiz… kechirdim 💙'],
       fedUp: ['Sizdan xafaman… qaramayman 😢', 'Hmm… men teskari o‘girilaman.'],
       awayPoke: ['…', 'Qaramayman. Xafaman.', 'Nega bunday qilyapsiz?..'],
       leave: ['Sizdan xafaman… men ketdim 😢', 'Mayli. Men orolchaga ketdim…'],
@@ -270,6 +271,7 @@ const MOODS = {
       called: ['Keldim! 🪂', 'Chaqirdingizmi? Mana men!'],
     },
     spark: {
+      forgiven: ['Mayli-mayli, yarashdik! 🔥 Jahlim o‘tdi!', 'Hmm… yoqimli ekan. Kechirdim!'],
       fedUp: ['Bo‘ldi! Jahlim chiqdi! 🔥', 'Yana urasizmi?! Hozir ko‘rasiz!'],
       angry: ['Haliyam jahlim chiqib turibdi! 🔥', 'Yaqinlashmang, kuyasiz!', 'Uyalmaysizmi?!', 'Men sizga nima qildim?!'],
       leave: ['Bas! Ketdim! Meni chaqirmang! 🔥', 'Shunaqami? Ketdim! Yolg‘iz qolavering!'],
@@ -279,6 +281,7 @@ const MOODS = {
       called: ['Mana men! 🔥', 'Chaqirdingizmi? Keldim!'],
     },
     ghost: {
+      forgiven: ['Buu… kechirdim! 👻💜', 'Hi-hi, endi yana ko‘rinaman!'],
       stop: ['Ay! Men nozikman-ku! 👻', 'Urmang, qo‘rqaman…', 'Hozir g‘oyib bo‘laman-a!'],
       fedUp: ['Hmf. Ko‘rinmayman endi! 👻', 'Meni ushlay olmaysiz… 👻'],
       vanishPoke: ['Qochdim! 👻', 'Bu yerda emasman…', 'Tegmaysiz!'],
@@ -291,16 +294,19 @@ const MOODS = {
   },
   ru: {
     blob: {
+      forgiven: ['Ладно, прощаю! 💙 Мне весело!', 'Хи-хи, помирились! ☁️'],
       fedUp: ['Я обиделся… не смотрю 😢'], awayPoke: ['…', 'Не смотрю. Обиделся.'],
       leave: ['Я обиделся… я ушёл 😢'], refuse: ['Не выйду. Я обиделся 😢'],
       forgive: ['Ладно… прощаю. Только не бейте 🥺'], hideBye: ['Отдохну на островке ☁️'], called: ['Я здесь! 🪂'],
     },
     spark: {
+      forgiven: ['Ладно-ладно, мир! 🔥 Злость прошла!'],
       fedUp: ['Всё! Я разозлился! 🔥'], angry: ['Я всё ещё злюсь! 🔥', 'Не подходите, обожжётесь!', 'Вам не стыдно?!'],
       leave: ['Хватит! Я ушёл! Не зовите! 🔥'], refuse: ['Нет! Не выйду! Я ещё злюсь! 🔥'],
       forgive: ['Хмф. Пришёл. Но я ещё злюсь! 🔥'], hideBye: ['Полетел на островок! 🚀'], called: ['Я тут! 🔥'],
     },
     ghost: {
+      forgiven: ['Бу… прощаю! 👻💜'],
       stop: ['Ай! Я же нежный! 👻', 'Не бейте, мне страшно…'],
       fedUp: ['Хмф. Теперь меня не видно! 👻'], vanishPoke: ['Убежал! 👻', 'Меня тут нет…'],
       leave: ['Бу… я исчез. Пока! 👻'], refuse: ['Меня не видно! 👻 Я ещё обижен.'],
@@ -309,16 +315,19 @@ const MOODS = {
   },
   en: {
     blob: {
+      forgiven: ['Okay, I forgive you! 💙 I’m happy again!', 'Hee-hee, friends again! ☁️'],
       fedUp: ['I’m hurt… I won’t look 😢'], awayPoke: ['…', 'Not looking. I’m hurt.'],
       leave: ['You hurt me… I’m leaving 😢'], refuse: ['I won’t come out. I’m still hurt 😢'],
       forgive: ['Okay… I forgive you. Just don’t hit me 🥺'], hideBye: ['I’ll rest on the island ☁️'], called: ['Here I am! 🪂'],
     },
     spark: {
+      forgiven: ['Fine, fine, we’re friends! 🔥 Not angry anymore!'],
       fedUp: ['That’s it! I’m angry! 🔥'], angry: ['Still angry! 🔥', 'Stay back, you’ll get burned!', 'Aren’t you ashamed?!'],
       leave: ['Enough! I’m leaving! Don’t call me! 🔥'], refuse: ['No! Not coming out! Still angry! 🔥'],
       forgive: ['Hmph. I’m back. Still a bit angry! 🔥'], hideBye: ['Off to the island! 🚀'], called: ['Here I am! 🔥'],
     },
     ghost: {
+      forgiven: ['Boo… I forgive you! 👻💜'],
       stop: ['Ow! I’m delicate! 👻', 'Don’t, I’m scared…'],
       fedUp: ['Hmph. Now you can’t see me! 👻'], vanishPoke: ['Missed me! 👻', 'Not here…'],
       leave: ['Boo… I vanished. Bye! 👻'], refuse: ['You can’t see me! 👻 Still sulking.'],
