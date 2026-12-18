@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pandacha Island</title>
+  </head>
+  <body>
+    <div id="island" class="collapsed">
+      <!-- collapsed: clock · bars / battery -->
+      <div class="mini">
+        <span id="mini-time" class="mini-time">--:--</span>
+        <span class="mini-right">
+          <img id="mini-cover" class="mini-cover" alt="" hidden />
+          <span id="bars" class="bars" hidden><i></i><i></i><i></i><i></i><i></i></span>
+          <span id="mini-focus" class="mini-focus" hidden></span>
+          <span id="mini-batt" class="batt"></span>
+        </span>
+      </div>
+      <!-- expanded -->
+      <div class="full">
+        <div class="row head">
+          <div>
+            <div id="time" class="time">--:--</div>
+            <div id="date" class="date"></div>
+          </div>
+          <div id="batt" class="batt big"></div>
+        </div>
+        <div id="media" class="media" hidden>
+          <div class="cover-wrap"><img id="cover" class="cover" alt="" /><div id="cover-fallback" class="cover-fallback">♪</div></div>
+          <div class="meta">
+            <div id="title" class="title"></div>
+            <div id="artist" class="artist"></div>
+            <div class="progress"><span id="pos">0:00</span><div class="track"><div id="fill" class="fill"></div></div><span id="dur">0:00</span></div>
+          </div>
+          <div class="controls">
+            <button id="prev" title="Oldingi">⏮</button>
+            <button id="play" class="play" title="Ijro / Pauza">⏯</button>
+            <button id="next" title="Keyingi">⏭</button>
+          </div>
+        </div>
+        <div id="idle-media" class="idle-media"></div>
+        <div id="lyrics" class="lyrics" hidden><div id="ly-now" class="ly-now"></div><div id="ly-next" class="ly-next"></div></div>
+        <div id="day" class="day">
+          <div class="day-row">
+            <span id="weather" class="weather"></span>
+            <span id="next-prayer" class="next-prayer"></span>
+            <button id="focus" class="focus-btn"></button>
+          </div>
+          <div id="prayers" class="prayers" hidden></div>
+          <div id="events" class="events" hidden></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/island/island.js"></script>
+  </body>
+</html>

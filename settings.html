@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pandacha — Sozlamalar</title>
+  </head>
+  <body>
+    <main>
+      <h1>Sozlamalar</h1>
+
+      <section>
+        <h2>Personaj</h2>
+        <div class="cards" role="radiogroup">
+          <label class="card"><input type="radio" name="character" value="blob" />
+            <span class="swatch blob"></span><b>Bulutcha</b><small>Muloyim, mehribon. Kam arazlaydi.</small></label>
+          <label class="card"><input type="radio" name="character" value="spark" />
+            <span class="swatch spark"></span><b>Uchqun</b><small>Sho‘x olovcha. Tez alangalanadi, tez kechiradi.</small></label>
+          <label class="card"><input type="radio" name="character" value="ghost" />
+            <span class="swatch ghost"></span><b>Arvohcha</b><small>Uyatchan, sho‘x arvoh. “Buu!” deydi, arazlasa ko‘rinmay qoladi.</small></label>
+        </div>
+        <label class="row">O‘lchami <input type="range" id="size" min="0.6" max="1.6" step="0.05" /><output id="size-out"></output></label>
+      </section>
+
+      <section>
+        <h2>Xulqi</h2>
+        <label class="row toggle"><span>Ekran bo‘ylab o‘zi yuradi</span><input type="checkbox" id="wander" /></label>
+        <label class="row toggle"><span>O‘zi gapiradi (zerikkanda, charchaganingizda)</span><input type="checkbox" id="chatter" /></label>
+        <label class="row toggle"><span>Ekran haqida savol berish mumkin</span><input type="checkbox" id="screen_enabled" /></label>
+        <label class="row toggle"><span>Kompyuter yoqilganda ishga tushsin</span><input type="checkbox" id="autostart" /></label>
+      </section>
+
+      <section>
+        <h2>Hamroh</h2>
+        <label class="row toggle"><span>Nima qilayotganimga qarab hazil qilsin (AI)</span><input type="checkbox" id="companion" /></label>
+        <label class="row toggle"><span>Buning uchun oldingi oynaning rasmiga ham qarasin</span><input type="checkbox" id="watch_screen" /></label>
+        <label class="row toggle"><span>Kechqurun kun xulosasini aytsin</span><input type="checkbox" id="summary" /></label>
+        <label class="row toggle"><span>Javoblarni ovoz chiqarib o‘qisin</span><input type="checkbox" id="speak" /></label>
+        <p class="hint">Hamroh kuniga ko‘pi bilan 40 marta AI'ga murojaat qiladi. Qaysi dasturda qancha ishlaganingiz faqat shu kompyuterda saqlanadi.</p>
+      </section>
+
+      <section>
+        <h2>Orolcha</h2>
+        <label class="row toggle"><span>Ekran tepasida orolcha (soat, batareya, musiqa)</span><input type="checkbox" id="island" /></label>
+        <label class="row toggle"><span>Qo‘shiq matnini ko‘rsatish</span><input type="checkbox" id="lyrics" /></label>
+        <label class="row toggle"><span>Soatda soniyalar ko‘rinsin</span><input type="checkbox" id="seconds" /></label>
+      </section>
+
+      <section>
+        <h2>Kun rejasi</h2>
+        <label class="row">Shahar (namoz vaqti va ob-havo)
+          <input type="text" id="city" placeholder="Toshkent" />
+        </label>
+        <label class="row toggle"><span>Namoz vaqtlari va 10 daqiqa oldin eslatma</span><input type="checkbox" id="prayer" /></label>
+        <label class="row">Kalendar havolasi (iCal / .ics)
+          <input type="password" id="calendar_url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" />
+        </label>
+        <p class="hint">Google Calendar → Sozlamalar → kalendaringiz → “iCal formatidagi maxfiy manzil”. Havola faqat shu kompyuterda saqlanadi; uchrashuvdan 10 daqiqa oldin eslatadi.</p>
+        <label class="row">Fokus davomiyligi, daqiqa
+          <input type="number" id="focus_minutes" min="5" max="180" step="5" />
+        </label>
+      </section>
+
+      <section>
+        <h2>AI</h2>
+        <label class="row">Javob tili
+          <select id="language">
+            <option value="uz">O‘zbekcha</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="row">Model
+          <select id="model">
+            <option value="claude-opus-5-5">Claude Opus 5.5 (eng aqlli)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (tez, arzonroq)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (eng tez, eng arzon)</option>
+          </select>
+        </label>
+        <label class="stack">Claude API kaliti
+          <div class="key"><input type="password" id="api_key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
+          <button type="button" id="show-key" class="ghost">Ko‘rsatish</button></div>
+          <small>Kalit faqat shu kompyuterda saqlanadi. Uni console.anthropic.com saytidan olasiz. Bo‘sh qoldirsangiz, ANTHROPIC_API_KEY yoki «ant auth login» ishlatiladi.</small>
+        </label>
+      </section>
+
+      <footer>
+        <span id="status"></span>
+        <button type="button" id="close" class="ghost">Yopish</button>
+        <button type="button" id="save">Saqlash</button>
+      </footer>
+    </main>
+    <script type="module" src="/src/settings/settings.js"></script>
+  </body>
+</html>

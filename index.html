@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pandacha</title>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="dizzy" class="gone"><i>✦</i><i>✦</i><i>✦</i></div>
+    <div id="bubble" class="bubble gone"><div id="bubble-text"></div></div>
+    <form id="chat" class="chat gone" onsubmit="return false">
+      <button type="button" id="screen-btn" class="icon" title="Ekranni ko'rsatish" aria-label="Ekranni ko'rsatish">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      </button>
+      <button type="button" id="mic-btn" class="icon" hidden aria-label="Ovoz bilan">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <input id="chat-input" type="text" autocomplete="off" spellcheck="false" />
+      <button type="button" id="send-btn" class="icon send" aria-label="Yuborish">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <script type="module" src="/src/pet/main.js"></script>
+  </body>
+</html>

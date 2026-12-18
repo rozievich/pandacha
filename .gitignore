@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+out/
+*.blend1
+pandacha_build.py
+pandacha_v2.py
+bulutcha.py
+.claude/
