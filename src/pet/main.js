@@ -684,6 +684,26 @@ let ledges = [];          // [{ id, y, x0, x1 }] physical px: visible top edges 
 let perch = null;         // the ledge it stands on
 let hop = null;           // { t, dur, x0, y0, x1, y1, h, target }: a jump onto a ledge or back to the floor
 let perchClock = rand(3, 6) * 60;
+// like NotchIsland's Bulutcha: it lives along the bottom of the window the user is working in
+let home = null;          // { id, y, x0, x1, front: true } or null (the bottom of the screen)
+let homeSeen = 0;
+async function readHome() {
+  if (!isTauri || !platform.area || settings?.follow_window === false) return (home = null);
+  const a = platform.area, k = platform.scale;
+  let r = await invoke('front_rect').catch(() => null);
+  if (dev?.perch === 'home') {                                         // testing aid: a stand-in window that moves, then closes
+    const t = performance.now() / 1000;
+    r = t < 18 ? null : t < 40 ? { id: 2, x: a.x + a.w * 0.25, y: a.y + a.h * 0.2, w: a.w * 0.4, h: a.h * 0.45 }
+      : t < 55 ? { id: 2, x: a.x + a.w * 0.3, y: a.y + a.h * 0.2 + 40 * k, w: a.w * 0.4, h: a.h * 0.45 }
+      : t < 70 ? { id: 3, x: a.x + a.w * 0.55, y: a.y + a.h * 0.1, w: a.w * 0.35, h: a.h * 0.4 } : null;
+  }
+  if (!r) return (home = null);
+  const bottom = Math.min(r.y + r.h, a.y + a.h), cx = r.x + r.w / 2;
+  const x0 = Math.max(r.x, a.x) + 16 * k, x1 = Math.min(r.x + r.w, a.x + a.w) - 16 * k;
+  // the window must be on this screen, wide enough, with room above its bottom, and not reach the screen's bottom
+  if (cx < a.x || cx > a.x + a.w || x1 - x0 < 150 * k || bottom < a.y + 150 * k || bottom > a.y + a.h - 36 * k) return (home = null);
+  return (home = { id: `front:${r.id}`, win: r.id, y: bottom, x0, x1, front: true });
+}
 async function scanLedges() {
   if (!isTauri || !platform.area || settings?.perch === false) return (ledges = []);
   const list = await invoke('window_rects').catch(() => []);
@@ -702,6 +722,7 @@ async function scanLedges() {
   if ((dev?.perch === 'fake' && performance.now() < 70_000) || (dev?.perch === 'fall' && performance.now() < 21_000)) {   // testing aid
     out.push({ id: -1, y: a.y + a.h * 0.42, x0: a.x + a.w * 0.3, x1: a.x + a.w * 0.62 });
   }
+  if (home) out.push(home);
   ledges = out;
   return out;
 }
@@ -716,12 +737,13 @@ function startHop(target) {
     x1 = Math.max(a.x - W * 0.3, Math.min(a.x + a.w - W * 0.7, x0 + rand(-180, 180) * k)); y1 = floorY();
   }
   const dist = Math.hypot(x1 - x0, y1 - y0);
-  hop = { t: 0, dur: Math.max(0.65, Math.min(1.4, dist / (650 * k))), x0, y0, x1, y1, target, h: 70 * k + Math.max(0, y0 - y1) * 0.2 };
+  hop = { t: 0, dur: Math.max(0.65, Math.min(1.4, dist / (650 * k))), x0, y0, x1, y1, target, h: 110 * k + Math.max(0, y0 - y1) * 0.25 };
   perch = null; mood.walk = null; mood.act = null;
   brain.hop();
   if (dev?.perch) platform.log(`hop ${target ? 'up to ' + JSON.stringify(target) : 'down'}`);
 }
 function hopStep(dt) {
+  if (dev?.perch && hop && hop.t === 0) platform.log(`hop to ${hop.target ? hop.target.id : 'floor'}`);
   if (!hop) return null;
   hop.t += dt;
   const u = Math.min(1, hop.t / hop.dur);
@@ -752,7 +774,7 @@ function dropFromPerch(yelp = true) {
 }
 // is the window still under its feet?
 setInterval(async () => {
-  if (!perch || hop || held || flight || trip) return;
+  if (!perch || perch.front || hop || held || flight || trip) return;
   const was = perch, k = platform.scale;
   const list = await scanLedges();
   if (perch !== was || hop || held || flight || trip) return;
@@ -760,16 +782,44 @@ setInterval(async () => {
   const still = list.find((L) => L.id === was.id && Math.abs(L.y - was.y) < 3 * k && c > L.x0 - 4 * k && c < L.x1 + 4 * k);
   if (still) perch = still; else dropFromPerch(true);
 }, 700);
+// follows the window the user works in: hops onto its bottom edge, moves with it, comes down when it is gone
+setInterval(async () => {
+  if (!isTauri || !platform.area || trip || held) return;
+  const before = home;
+  await readHome();
+  if ((before?.win ?? null) !== (home?.win ?? null)) { homeSeen = performance.now(); if (dev?.perch) platform.log(`home ${JSON.stringify(home)}`); }
+  if (hop || flight || trip || held || chatOpen) return;
+  const k = platform.scale, c = platform.pos.x + (innerWidth * k) / 2;
+  if (perch && !perch.front) return;                                 // visiting a window's top edge: home later
+  if (perch?.front) {
+    if (home && home.win === perch.win) {
+      const dy = home.y - perch.y;
+      if (Math.abs(dy) > 1) {
+        if (Math.abs(dy) > 90 * k) { dropFromPerch(true); return; }   // the window was dragged far: it slips off
+        placeAt(platform.pos.x, platform.pos.y - lift * k + dy);    // moves along with the window
+      }
+      perch = home;
+      if (c < home.x0 || c > home.x1) startHop(home);                  // the window got narrower or moved sideways
+      return;
+    }
+    if (performance.now() - homeSeen < 1200) return;                 // ignore a short focus flicker
+    startHop(home);                                                  // another window (or none): hop there / down
+    return;
+  }
+  // on the floor
+  if (home && performance.now() - homeSeen > 1200 && (!mood.asleep || dev?.perch === 'home') && speakingUntil < performance.now()) startHop(home);
+}, 600);
 function perchTick(dt, clip) {
   if (settings?.perch === false || !isTauri || !platform.area) return;
   if ((clip !== 'idle' && clip !== 'walk') || trip || held || flight || hop || chatOpen || mood.asleep || speakingUntil > performance.now()) return;
   perchClock -= dt;
   if (perchClock > 0) return;
   perchClock = 60;                                                  // try again in a minute if nothing is found
-  if (perch) { startHop(null); return; }
+  if (perch && !perch.front) { startHop(home); return; }
   scanLedges().then((list) => {
+    list = list.filter((L) => !L.front);
     if (dev?.perch) platform.log(`ledges ${JSON.stringify(list)}`);
-    if (!list.length || trip || held || flight || hop || chatOpen || perch) return;
+    if (!list.length || trip || held || flight || hop || chatOpen || (perch && !perch.front)) return;
     startHop(list[Math.floor(Math.random() * list.length)]);
   });
 }
@@ -1028,6 +1078,10 @@ const s = await platform.init();
 const params = new URLSearchParams(location.search);
 const dev = await platform.devOptions();
 const snapshotting = !!dev.snapshot;
+if (dev.perch === 'home') setInterval(() => {                   // testing aid: keep it awake and report where it stands
+  mood.asleep = false; mood.attention?.();
+  platform.log(`pos ${Math.round(platform.pos.x)},${Math.round(platform.pos.y)} lift ${Math.round(lift)} feet ${Math.round(platform.pos.y + (innerHeight - FOOT - lift) * platform.scale)} perch ${perch?.id ?? '-'} hop ${hop ? 1 : 0}`);
+}, 3000);
 if (dev.perch) {                                                  // testing aid: PANDACHA_PERCH=1 jumps onto a window, then back down
   setTimeout(async () => {
     const list = await scanLedges();

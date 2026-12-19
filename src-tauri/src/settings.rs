@@ -60,6 +60,8 @@ pub struct Settings {
     pub health: bool,
     /// It jumps onto other windows and walks along their top edge.
     pub perch: bool,
+    /// It lives along the bottom of the window the user is working in (like NotchIsland).
+    pub follow_window: bool,
     /// It runs after the mouse cursor.
     pub chase: bool,
     /// It dances when music is playing.
@@ -119,6 +121,7 @@ impl Default for Settings {
             perch: true,
             music_dance: true,
             chase: true,
+            follow_window: true,
             names: Default::default(),
             pos: None,
         }

@@ -85,6 +85,22 @@ fn usage_week(app: AppHandle) -> companion::Week {
     app.state::<std::sync::Arc<companion::Companion>>().usage_week()
 }
 
+/// The window the user is working in, in physical pixels: the pet walks along its bottom edge.
+#[tauri::command]
+async fn front_rect(app: AppHandle) -> Option<companion::WinRect> {
+    let k = if cfg!(target_os = "macos") {
+        app.get_webview_window(PET).and_then(|w| w.scale_factor().ok()).unwrap_or(1.0)
+    } else {
+        1.0
+    };
+    let mut r = tauri::async_runtime::spawn_blocking(companion::front_rect).await.ok().flatten()?;
+    r.x *= k;
+    r.y *= k;
+    r.w *= k;
+    r.h *= k;
+    Some(r)
+}
+
 /// Other apps' windows (front to back) in physical pixels, for the pet to stand on.
 #[tauri::command]
 async fn window_rects(app: AppHandle) -> Vec<companion::WinRect> {
@@ -513,6 +529,7 @@ pub fn run() {
             memory_counts,
             memory_clear,
             window_rects,
+            front_rect,
             translate_clipboard,
             copy_text,
             local_hour,

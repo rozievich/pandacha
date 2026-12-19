@@ -4,7 +4,7 @@ import './settings.css';
 
 const $ = (id) => document.getElementById(id);
 const isTauri = '__TAURI_INTERNALS__' in window;
-const FIELDS = ['size', 'language', 'model', 'api_key', 'gemini_key', 'wander', 'chatter', 'perch', 'chase', 'music_dance', 'outfits', 'care', 'health', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'prayer_remind', 'weather', 'calendar_url', 'focus_minutes'];
+const FIELDS = ['size', 'language', 'model', 'api_key', 'gemini_key', 'wander', 'chatter', 'perch', 'follow_window', 'chase', 'music_dance', 'outfits', 'care', 'health', 'screen_enabled', 'autostart', 'island', 'lyrics', 'seconds', 'companion', 'watch_screen', 'summary', 'speak', 'city', 'prayer', 'prayer_remind', 'weather', 'calendar_url', 'focus_minutes'];
 
 let current = {};
 

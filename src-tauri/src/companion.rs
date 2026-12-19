@@ -197,6 +197,18 @@ pub fn window_rects() -> Vec<WinRect> {
     out
 }
 
+/// The window the user is working in (another app's, not minimized), in the units the system reports.
+/// The pet walks along its bottom edge, like NotchIsland's Bulutcha.
+pub fn front_rect() -> Option<WinRect> {
+    let f = front_window()?;
+    let w = f.window.as_ref()?;
+    if w.pid().map(|p| p == std::process::id()).unwrap_or(true) || w.is_minimized().unwrap_or(false) {
+        return None;
+    }
+    let (x, y, wd, h) = (w.x().ok()?, w.y().ok()?, w.width().ok()?, w.height().ok()?);
+    (wd >= 200 && h >= 120).then(|| WinRect { id: w.id().unwrap_or(0), x: x as f64, y: y as f64, w: wd as f64, h: h as f64 })
+}
+
 /// Starts the thread that notices which app is in front.
 pub fn start_tracker(c: std::sync::Arc<Companion>) {
     std::thread::spawn(move || {

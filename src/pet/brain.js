@@ -134,7 +134,7 @@ export class Brain {
       case 'walk': case 'run': {
         const f = clip === 'run' ? 9 : 6;
         const ph = Math.abs(Math.sin(t * f));
-        hover = ph * (clip === 'run' ? 14 : 9);
+        hover = ph * (clip === 'run' ? 20 : 13);
         sy += ph < 0.25 ? -0.12 : 0.06;
         sx += ph < 0.25 ? 0.1 : -0.04;
         jig = 0.03;
@@ -214,14 +214,19 @@ export class Brain {
 
     // impulses
     this.keyPulse = Math.max(0, this.keyPulse - dt * 7);
-    this.hopPulse = Math.max(0, this.hopPulse - dt * 2.6);
+    this.hopPulse = Math.max(0, this.hopPulse - dt * 1.7);
     this.surprise = Math.max(0, this.surprise - dt * 1.4);
     if (this.keyPulse > 0) { sy -= 0.03 * this.keyPulse; sx += 0.02 * this.keyPulse; }
     if (this.hopPulse > 0) {
-      const h = Math.sin(this.hopPulse * Math.PI);
-      hover += h * 10;
-      sy += this.hopPulse > 0.85 ? -0.12 : 0.08 * h;
-      jig = Math.max(jig, 0.04 * this.hopPulse);
+      // crouch → spring up about its own height → land with a squash
+      const p = 1 - this.hopPulse;                                 // 0 → 1 over ~0.6 s
+      if (p < 0.12) { sy -= 0.16 * (p / 0.12); sx += 0.1 * (p / 0.12); }
+      else if (p < 0.88) {
+        const u = (p - 0.12) / 0.76;
+        hover += 4 * u * (1 - u) * 38;
+        sy += 0.1 * Math.sin(u * Math.PI); sx -= 0.05 * Math.sin(u * Math.PI);
+      } else { const q = (p - 0.88) / 0.12; sy -= 0.14 * Math.sin(q * Math.PI); sx += 0.09 * Math.sin(q * Math.PI); }
+      jig = Math.max(jig, 0.03 * this.hopPulse);
     }
     this.hitPulse = Math.max(0, this.hitPulse - dt * 1.6);
     if (this.hitPulse > 0) {
