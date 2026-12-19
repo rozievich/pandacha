@@ -66,6 +66,70 @@ const DRAW = {
     g.fill();
     g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(6.2, 6.2, 1.8, 0, Math.PI * 2); g.fill();
   }],
+  // ---- things it wears (weather, holidays)
+  umbrella: [84, 92, (g) => {
+    g.strokeStyle = '#5b4636'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(42, 30); g.lineTo(42, 80); g.arc(36, 80, 6, 0, Math.PI); g.stroke();   // shaft + hook
+    g.fillStyle = '#ff5d6c';
+    g.beginPath(); g.moveTo(2, 36); g.quadraticCurveTo(42, -28, 82, 36);
+    for (let i = 3; i >= 0; i--) g.quadraticCurveTo(12 + i * 20, 24, 2 + i * 20, 36);              // scalloped rim
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.28)';
+    g.beginPath(); g.moveTo(22, 36); g.quadraticCurveTo(30, 6, 42, 4); g.quadraticCurveTo(38, 16, 42, 36); g.quadraticCurveTo(32, 24, 22, 36); g.fill();
+    g.fillStyle = '#5b4636'; g.beginPath(); g.arc(42, 4, 2.5, 0, Math.PI * 2); g.fill();
+  }],
+  scarf: [90, 44, (g) => {
+    g.fillStyle = '#e5484d';
+    g.beginPath(); g.moveTo(4, 4); g.quadraticCurveTo(45, 22, 86, 4); g.lineTo(86, 15); g.quadraticCurveTo(45, 34, 4, 15); g.fill();
+    rr(g, 58, 16, 13, 26, 3); g.fill();                                                           // the hanging end
+    g.fillStyle = '#ffd9da';
+    for (let i = 0; i < 6; i++) { const x = 12 + i * 13, y = 9 + Math.sin((x / 90) * Math.PI) * 10; g.fillRect(x, y, 4, 9); }
+    g.fillRect(58, 30, 13, 3); g.fillRect(58, 36, 13, 3);
+  }],
+  beanie: [60, 44, (g) => {
+    g.fillStyle = '#3f7cf0'; g.beginPath(); g.moveTo(6, 34); g.quadraticCurveTo(30, -8, 54, 34); g.fill();
+    rr(g, 3, 30, 54, 12, 6); g.fillStyle = '#eef3ff'; g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(30, 8, 7, 0, Math.PI * 2); g.fill();            // pom-pom
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 16; x < 46; x += 8) g.fillRect(x, 20, 3, 8);
+  }],
+  santa: [66, 50, (g) => {
+    g.fillStyle = '#e03a3a'; g.beginPath(); g.moveTo(8, 40); g.quadraticCurveTo(24, 4, 52, 8); g.quadraticCurveTo(64, 12, 60, 30); g.quadraticCurveTo(52, 18, 46, 40); g.fill();
+    rr(g, 3, 36, 50, 12, 6); g.fillStyle = '#ffffff'; g.fill();
+    g.beginPath(); g.arc(59, 32, 6.5, 0, Math.PI * 2); g.fill();
+  }],
+  doppi: [56, 30, (g) => {
+    g.fillStyle = '#14181f';
+    g.beginPath(); g.moveTo(5, 27); g.lineTo(10, 9); g.quadraticCurveTo(28, 0, 46, 9); g.lineTo(51, 27); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(6, 23); g.lineTo(50, 23); g.stroke();
+    g.fillStyle = '#ffffff';
+    for (const x of [17, 28, 39]) { g.beginPath(); g.ellipse(x, 14, 2.2, 4.5, x === 28 ? 0 : (x < 28 ? 0.5 : -0.5), 0, Math.PI * 2); g.fill(); }   // "bodom" pattern
+  }],
+  glasses: [70, 24, (g) => {
+    g.fillStyle = '#12151c';
+    rr(g, 3, 4, 27, 17, 7); g.fill(); rr(g, 40, 4, 27, 17, 7); g.fill();
+    g.fillRect(28, 8, 14, 3.5);
+    g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(11, 10, 5, 2.5, -0.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(48, 10, 5, 2.5, -0.5, 0, Math.PI * 2); g.fill();
+  }],
+  // ---- food
+  cookie: [30, 30, (g) => {
+    g.fillStyle = '#d99a4e'; g.beginPath(); g.arc(15, 15, 13, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a341c'; for (const [x, y] of [[9, 10], [19, 8], [13, 18], [21, 18], [15, 24], [8, 17]]) { g.beginPath(); g.arc(x, y, 2.3, 0, Math.PI * 2); g.fill(); }
+  }],
+  pepper: [22, 36, (g) => {
+    g.fillStyle = '#e02f2f'; g.beginPath(); g.moveTo(5, 9); g.quadraticCurveTo(22, 8, 17, 22); g.quadraticCurveTo(13, 33, 5, 35); g.quadraticCurveTo(11, 24, 5, 9); g.fill();
+    g.strokeStyle = '#3c8f3a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(10, 9); g.quadraticCurveTo(10, 3, 15, 2); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(13, 15, 1.6, 4, 0.2, 0, Math.PI * 2); g.fill();
+  }],
+  candy: [40, 22, (g) => {
+    g.fillStyle = '#b48cff';
+    g.beginPath(); g.moveTo(12, 11); g.lineTo(1, 3); g.lineTo(1, 19); g.fill();
+    g.beginPath(); g.moveTo(28, 11); g.lineTo(39, 3); g.lineTo(39, 19); g.fill();
+    g.beginPath(); g.ellipse(20, 11, 10, 8.5, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(15, 5); g.lineTo(19, 17); g.moveTo(21, 4); g.lineTo(25, 16); g.stroke();
+  }],
+  crumb: [8, 8, (g) => { g.fillStyle = '#e8b56a'; g.beginPath(); g.arc(4, 4, 3, 0, Math.PI * 2); g.fill(); }],
   note: [18, 22, (g) => { g.fillStyle = '#7b6cff'; g.font = 'bold 20px sans-serif'; g.fillText('♪', 1, 18); }],
   puff: [20, 20, (g) => {
     const grad = g.createRadialGradient(10, 10, 0, 10, 10, 10);
@@ -146,7 +210,8 @@ export function createProps(root, box, eyeHeight) {
   const g = new THREE.Group();
   root.add(g);
   const P = {};
-  for (const n of ['mug', 'phone', 'paper', 'laptop', 'rocket', 'flame']) { P[n] = quad(n); g.add(P[n]); }
+  for (const n of ['mug', 'phone', 'paper', 'laptop', 'rocket', 'flame', 'umbrella', 'scarf', 'beanie', 'santa', 'doppi', 'glasses', 'cookie', 'pepper', 'candy']) { P[n] = quad(n); g.add(P[n]); }
+  for (const n of ['scarf', 'beanie', 'santa', 'doppi', 'glasses']) P[n].renderOrder = 5;           // under what it holds
   // particles: steam / thought dots / notes / dust
   const parts = [];
   function spawn(kind, x, y, vx, vy, life, size) {
@@ -194,6 +259,46 @@ export function createProps(root, box, eyeHeight) {
       emit += dt;
       if (emit > 0.6) { emit = 0; spawn('note', (Math.random() - 0.5) * W, H * 0.75, (Math.random() - 0.5) * 20, 22, 1.8, 0.7); }
     }
+    // ---- eating: three bites, crumbs fly
+    if (extra.eat) {
+      const { kind, k } = extra.eat;                                   // k: 0 → 1 through the meal
+      const f = P[kind] || P.cookie;
+      const bite = Math.max(0, Math.sin(k * Math.PI * 6));             // three trips to the mouth
+      f.visible = k < 0.97;
+      f.position.set(W * 0.4 - bite * W * 0.32, eyeHeight * 0.5 - bite * eyeHeight * 0.28, 60);
+      f.rotation.z = bite * 0.5;
+      f.scale.setScalar(0.8 * (1 - 0.75 * k));
+      emit += dt;
+      if (bite > 0.85 && emit > 0.12) { emit = 0; spawn('crumb', (Math.random() - 0.5) * 10, eyeHeight * 0.3, (Math.random() - 0.5) * 50, -20 - Math.random() * 20, 0.6, 0.6 + Math.random() * 0.5); }
+    }
+    // ---- dressed for the weather / a holiday
+    const wear = extra.wear;
+    if (wear) {
+      const hatK = Math.min(1, (W * 0.62) / 60);
+      if (wear.hat && P[wear.hat]) {
+        const h = P[wear.hat];
+        h.visible = true;
+        h.position.set(wear.hat === 'santa' ? 3 : 0, H * (wear.hatY ?? 0.97) + (wear.hat === 'doppi' ? 0 : 4), 58);
+        h.rotation.z = wear.hat === 'doppi' ? 0 : -0.1;
+        h.scale.setScalar(hatK);
+      }
+      if (wear.scarf) {
+        P.scarf.visible = true;
+        P.scarf.position.set(0, Math.max(9, eyeHeight * (wear.scarfY ?? 0.36)), 58);
+        P.scarf.scale.setScalar((W * (wear.scarfW ?? 0.9)) / 90);
+      }
+      if (wear.glasses && !wear.back) {
+        P.glasses.visible = true;
+        P.glasses.position.set(extra.gazeX || 0, eyeHeight + 1, 59);
+        P.glasses.scale.setScalar((W * 0.66) / 70);
+      }
+      if (wear.umbrella) {
+        P.umbrella.visible = true;
+        P.umbrella.position.set(W * 0.34, H * 0.62 + 30 + Math.sin(t * 1.4) * 0.8, 57);
+        P.umbrella.rotation.z = -0.12 + Math.sin(t * 0.9) * 0.02;
+        P.umbrella.scale.setScalar(Math.max(0.8, W / 84));
+      }
+    }
     // ---- being stroked: little hearts float up
     if (extra.stroking) {
       heartT += dt;
@@ -223,7 +328,7 @@ export function createProps(root, box, eyeHeight) {
       p.t += dt;
       const k = p.t / p.life;
       if (k >= 1) { g.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); parts.splice(i, 1); continue; }
-      p.m.position.set(p.x + p.vx * p.t + (p.kind === 'steam' ? Math.sin(p.t * 4 + i) * 2 : 0), p.y + p.vy * p.t, 62);
+      p.m.position.set(p.x + p.vx * p.t + (p.kind === 'steam' ? Math.sin(p.t * 4 + i) * 2 : 0), p.y + p.vy * p.t - (p.kind === 'crumb' ? 120 * p.t * p.t : 0), 62);
       p.m.scale.setScalar(p.size * (p.kind === 'steam' || p.kind === 'dust' ? 0.6 + k * 1.4 : 1));
       p.m.material.opacity = p.kind === 'dust' ? 0.8 * (1 - k) : Math.sin(Math.PI * Math.min(1, k * 1.3)) * (p.kind === 'steam' ? 0.55 : 1);
     }

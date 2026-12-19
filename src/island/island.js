@@ -47,6 +47,8 @@ const api = isTauri
       level: () => invoke('audio_level'),
       events: () => invoke('calendar_events'),
       frontApp: () => invoke('front_app'),
+      week: () => invoke('usage_week'),
+      tell: (name, data) => emit(name, data).catch(() => {}),
     }
   : {
       settings: async () => {
@@ -65,6 +67,11 @@ const api = isTauri
         { title: 'Dizayn ko‘rib chiqish', start: Date.now() + 26 * 3600_000, end: Date.now() + 27 * 3600_000, all_day: false },
       ] : []),
       frontApp: async () => null,
+      week: async () => {                                           // preview data
+        const d = new Date(), iso = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+        const days = [5.2, 7.1, 0, 6.4, 8.3, 3.1, 4.6].map((h, i) => { const x = new Date(d); x.setDate(d.getDate() - 6 + i); return [iso(x), Math.round(h * 3600)]; }).filter((x) => x[1]);
+        return { today: iso(d), days, apps: [['Google Chrome', 61200], ['Visual Studio Code', 43200], ['Telegram', 9800], ['Figma', 7300], ['Terminal', 3600]] };
+      },
     };
 
 // ---------- the pet speaks for the island (reminders, focus)
@@ -110,17 +117,21 @@ if (isTauri) listen('island-fx', (e) => petFx(e.payload || {}));
 // ---------- the pet row in the expanded island (like NotchIsland's Bulutcha tab)
 const PET_TEXT = {
   uz: { names: { blob: 'Bulutcha', spark: 'Uchqun', ghost: 'Arvohcha' }, desk: 'Ekranda yuribdi', island: 'Orolchada dam olyapti',
-    travel: 'Yo‘lda…', hurt: (s) => `Xafa — ${s}dan keyin chaqiring`, angry: (s) => `Jahli chiqqan — ${s}dan keyin chaqiring`, call: 'Chaqirish', hide: 'Yashirish' },
+    travel: 'Yo‘lda…', hurt: (s) => `Xafa — ${s}dan keyin chaqiring`, angry: (s) => `Jahli chiqqan — ${s}dan keyin chaqiring`, call: 'Chaqirish', hide: 'Yashirish', hungry: 'Qorni och — ovqat bering', feed: 'Ovqat',
+    week: 'Shu hafta', total: 'jami', noStats: 'Hali ma’lumot yo‘q — bir oz ishlaganingizdan keyin chiqadi', wd: ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'], h: 'soat', m: 'daq' },
   ru: { names: { blob: 'Облачко', spark: 'Искорка', ghost: 'Призрачок' }, desk: 'Гуляет по экрану', island: 'Отдыхает на островке',
-    travel: 'В пути…', hurt: (s) => `Обижен — позовите через ${s}`, angry: (s) => `Злится — позовите через ${s}`, call: 'Позвать', hide: 'Спрятать' },
+    travel: 'В пути…', hurt: (s) => `Обижен — позовите через ${s}`, angry: (s) => `Злится — позовите через ${s}`, call: 'Позвать', hide: 'Спрятать', hungry: 'Голоден — покормите', feed: 'Еда',
+    week: 'Эта неделя', total: 'всего', noStats: 'Данных пока нет', wd: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], h: 'ч', m: 'мин' },
   en: { names: { blob: 'Cloudy', spark: 'Sparky', ghost: 'Ghosty' }, desk: 'On your screen', island: 'Resting on the island',
-    travel: 'On the way…', hurt: (s) => `Hurt — call again in ${s}`, angry: (s) => `Angry — call again in ${s}`, call: 'Call', hide: 'Hide' },
+    travel: 'On the way…', hurt: (s) => `Hurt — call again in ${s}`, angry: (s) => `Angry — call again in ${s}`, call: 'Call', hide: 'Hide', hungry: 'Hungry — feed me', feed: 'Food',
+    week: 'This week', total: 'total', noStats: 'No data yet', wd: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], h: 'h', m: 'min' },
 };
 const PET_ICON = {
   blob: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.3-4 2.3-5.3.3 1.6 1 2.6 2 3C10.2 7.6 11 4.6 12 2z"/></svg>',
   ghost: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a7 7 0 0 1 7 7v11l-2.3-1.6L14.4 21 12 19.4 9.6 21l-2.3-2.1L5 20.5v-11a7 7 0 0 1 7-7zM9.5 9a1.2 1.5 0 1 0 0 3 1.2 1.5 0 0 0 0-3zm5 0a1.2 1.5 0 1 0 0 3 1.2 1.5 0 0 0 0-3z"/></svg>',
 };
+const FOOD_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9 3.2 3.2 0 0 1-3.6-3.4A3.4 3.4 0 0 1 14 5.2 3 3 0 0 1 12 3zM9 9.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zm5.5 4a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zm-5 2.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></svg>';
 let petNow = null;
 function fmtLeft(sec) { return sec >= 60 ? `${Math.ceil(sec / 60)} min` : `${sec} s`; }
 function showPet(st) {
@@ -136,7 +147,14 @@ function showPet(st) {
     const left = fmtLeft(st.grudgeLeft).replace('min', settings.language === 'ru' ? 'мин' : settings.language === 'en' ? 'min' : 'daqiqa').replace(' s', settings.language === 'ru' ? ' сек' : settings.language === 'en' ? ' s' : ' soniya');
     status.textContent = (st.character === 'spark' ? T.angry : T.hurt)(left);
     status.classList.add(st.character === 'spark' ? 'angry' : 'sad');
+  } else if (st.where === 'desk' && st.hungry) {
+    status.textContent = T.hungry;
+    status.classList.add('hungry');
   } else status.textContent = T[st.where] || '';
+  const feed = $('feed-btn');
+  feed.hidden = st.where !== 'desk' || settings.care === false;
+  feed.classList.toggle('hungry', !!st.hungry);
+  feed.innerHTML = `${FOOD_ICON}<span>${T.feed}</span>`;
   const btn = $('pet-btn');
   btn.hidden = st.where === 'travel';
   btn.textContent = st.where === 'desk' ? T.hide : T.call;
@@ -147,13 +165,51 @@ $('pet-btn').addEventListener('click', () => {
   const ev = petNow.where === 'desk' ? 'pet-hide' : 'pet-call';
   if (isTauri) emit(ev, {}).catch(() => {});
 });
+$('feed-btn').addEventListener('click', () => { if (isTauri) emit('pet-feed', {}).catch(() => {}); });
 if (isTauri) listen('pet-state', (e) => showPet(e.payload));
+
+// ---------- this week's screen time: a bar per day and the apps used most
+const STATS_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>';
+let statsOpen = localStorage.getItem('stats-open') === '1';
+const dur = (sec, T) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} ${T.h}${m % 60 ? ` ${m % 60} ${T.m}` : ''}` : `${m} ${T.m}`; };
+async function renderStats() {
+  const T = PET_TEXT[settings.language] || PET_TEXT.uz;
+  $('stats-btn').innerHTML = STATS_ICON;
+  $('stats-btn').title = T.week;
+  $('stats-btn').classList.toggle('on', statsOpen);
+  $('stats').hidden = !statsOpen;
+  if (!statsOpen) return;
+  const w = await api.week().catch(() => null);
+  if (!w) return;
+  const by = Object.fromEntries(w.days);
+  const [y, mo, d] = w.today.split('-').map(Number);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const x = new Date(y, mo - 1, d - i);
+    const iso = `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+    days.push({ wd: T.wd[x.getDay()], sec: by[iso] || 0, today: i === 0 });
+  }
+  const max = Math.max(3600, ...days.map((x) => x.sec));
+  const total = days.reduce((a, x) => a + x.sec, 0);
+  $('stats-title').textContent = T.week;
+  $('stats-total').textContent = total ? `${T.total} ${dur(total, T)}` : '';
+  $('stats-bars').innerHTML = days.map((x) => `<div class="${x.today ? 'today' : ''}${x.sec ? '' : ' none'}"><em>${x.sec ? (x.sec >= 3600 ? (x.sec / 3600).toFixed(1) : `${Math.round(x.sec / 60)}′`) : ''}</em><i style="height:${Math.max(2, (x.sec / max) * 36)}px"></i><span>${x.wd}</span></div>`).join('');
+  const top = w.apps.slice(0, 4), most = top[0]?.[1] || 1;
+  const box = $('stats-apps');
+  box.innerHTML = top.length ? top.map(([, sec]) => `<div><b></b><u><i style="width:${Math.max(3, (sec / most) * 100)}%"></i></u><span>${dur(sec, T)}</span></div>`).join('') : `<div class="stats-empty"></div>`;
+  [...box.querySelectorAll('b')].forEach((el, i) => { el.textContent = top[i][0]; });   // app names as text, never HTML
+  if (!top.length) box.querySelector('.stats-empty').textContent = T.noStats;
+}
+$('stats-btn').addEventListener('click', () => { statsOpen = !statsOpen; localStorage.setItem('stats-open', statsOpen ? '1' : '0'); renderStats(); });
+setInterval(() => { if (statsOpen && expanded) renderStats(); }, 60_000);
 let toastTimer = 0;
+// the note hangs right under the island and follows it as it opens and closes
+function placeToast() { const el = $('pet-toast'); if (!el.hidden) el.style.top = `${island.getBoundingClientRect().bottom + 8}px`; }
 function toast(text) {
   const el = $('pet-toast');
   el.textContent = text;
   el.hidden = false;
-  el.style.top = `${island.getBoundingClientRect().bottom + 8}px`;
+  placeToast();
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
@@ -201,6 +257,7 @@ async function refreshMedia() {
   media = m ? { ...m, at: performance.now() } : null;
   const key = m ? `${m.artist}\u0001${m.title}` : '';
   if (key !== lastKey) { lastKey = key; songChanged(); }
+  if (isTauri) emit('music', { playing: !!m?.playing, key }).catch(() => {});
   render();
 }
 
@@ -352,6 +409,7 @@ function frame(time) {
   island.style.setProperty('--h', `${island.querySelector('.full').scrollHeight}px`);
   void hasLyrics;
   renderBars(time);
+  placeToast();
   requestAnimationFrame(frame);
 }
 
@@ -362,6 +420,7 @@ function applySettings(s) {
   day.setLanguage(settings.language);
   tickClock();
   render();
+  renderStats();
 }
 applySettings(await api.settings().catch(() => ({})));
 if (isTauri) listen('settings-changed', (e) => { const had = settings.lyrics; applySettings(e.payload); day.settingsChanged(); if (!had && settings.lyrics && media) loadLyrics(media); });

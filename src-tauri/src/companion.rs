@@ -91,6 +91,24 @@ impl Companion {
         v
     }
 
+    /// The last 7 days: seconds per day, and the apps used most over the week.
+    pub fn usage_week(&self) -> Week {
+        let d = self.data.lock().unwrap();
+        let mut days = Vec::new();
+        let mut apps: BTreeMap<String, u64> = BTreeMap::new();
+        for (day, m) in d.usage.iter().rev().take(7) {
+            days.push((day.clone(), m.values().sum()));
+            for (a, s) in m {
+                *apps.entry(a.clone()).or_insert(0) += s;
+            }
+        }
+        days.reverse();
+        let mut apps: Vec<(String, u64)> = apps.into_iter().collect();
+        apps.sort_by(|a, b| b.1.cmp(&a.1));
+        apps.truncate(5);
+        Week { today: today(), days, apps }
+    }
+
     fn streak_minutes(&self) -> (String, u64) {
         let s = self.streak.lock().unwrap();
         (s.0.clone(), s.1.elapsed().as_secs() / 60)
@@ -131,6 +149,45 @@ impl Companion {
             .collect::<Vec<_>>()
             .join(", ")
     }
+}
+
+#[derive(Serialize)]
+pub struct Week {
+    pub today: String,
+    /// (day, seconds in front of the screen), oldest first; days without use are missing
+    pub days: Vec<(String, u64)>,
+    pub apps: Vec<(String, u64)>,
+}
+
+#[derive(Serialize)]
+pub struct WinRect {
+    pub id: u32,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// Other apps' windows on screen, front to back, in the units the system reports
+/// (physical pixels on Windows, points on macOS). The pet walks along their top edges.
+pub fn window_rects() -> Vec<WinRect> {
+    let me = std::process::id();
+    let Ok(all) = xcap::Window::all() else { return vec![] };
+    let mut out = Vec::new();
+    for w in all.iter().take(60) {
+        if w.pid().map(|p| p == me).unwrap_or(true) {
+            continue;
+        }
+        let (Ok(x), Ok(y), Ok(wd), Ok(h)) = (w.x(), w.y(), w.width(), w.height()) else { continue };
+        if wd < 220 || h < 90 || w.is_minimized().unwrap_or(false) {
+            continue;
+        }
+        out.push(WinRect { id: w.id().unwrap_or(0), x: x as f64, y: y as f64, w: wd as f64, h: h as f64 });
+        if out.len() >= 24 {
+            break;
+        }
+    }
+    out
 }
 
 /// Starts the thread that notices which app is in front.

@@ -54,6 +54,7 @@ export class Mood {
     this.workStreak = 0;        // seconds of continuous activity
     this.saidLongWork = false;
     this.saidNight = false;
+    this.music = false;         // a song is playing: it dances much more
     this.clip = 'idle';
   }
 
@@ -257,12 +258,13 @@ export class Mood {
       } else {
         this.nextAct -= dt;
         if (this.nextAct <= 0) {
-          this.nextAct = rand(20, 55);
+          this.nextAct = this.music ? rand(2, 6) : rand(20, 55);
           const list = ACTIVITIES[this.character] || ACTIVITIES.blob;
-          const name = this.typing && Math.random() < 0.4 ? 'laptop' : pick(list);   // copies you when you type
+          const name = this.music && Math.random() < 0.85 ? (Math.random() < 0.3 ? 'danceBig' : 'dance')
+            : this.typing && Math.random() < 0.4 ? 'laptop' : pick(list);   // copies you when you type
           this.act = { name, left: rand(...(ACT_LENGTH[name] || [9, 16])) };
           clip = name;
-          if (this.chatter && Math.random() < 0.3) say = this.actLine(name);
+          if (this.chatter && !this.music && Math.random() < 0.3) say = this.actLine(name);
         }
       }
       this.nextTrip -= dt;

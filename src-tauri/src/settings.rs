@@ -52,6 +52,18 @@ pub struct Settings {
     pub lyrics: bool,
     /// Seconds on the island's clock.
     pub seconds: bool,
+    /// It dresses for the weather (umbrella, scarf, sunglasses) and for holidays.
+    pub outfits: bool,
+    /// It gets hungry and asks to be fed.
+    pub care: bool,
+    /// Reminders to rest your eyes, drink water and stand up.
+    pub health: bool,
+    /// It jumps onto other windows and walks along their top edge.
+    pub perch: bool,
+    /// It runs after the mouse cursor.
+    pub chase: bool,
+    /// It dances when music is playing.
+    pub music_dance: bool,
     /// Last position of the pet window (physical pixels), restored on start.
     pub pos: Option<(i32, i32)>,
 }
@@ -82,6 +94,12 @@ impl Default for Settings {
             island: true,
             lyrics: true,
             seconds: false,
+            outfits: true,
+            care: true,
+            health: true,
+            perch: true,
+            music_dance: true,
+            chase: true,
             pos: None,
         }
     }

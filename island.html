@@ -48,13 +48,20 @@
             <span id="weather" class="weather"></span>
             <span id="next-prayer" class="next-prayer"></span>
             <button id="focus" class="focus-btn"></button>
+            <button id="stats-btn" class="focus-btn icon-only" aria-label="Hafta"></button>
           </div>
           <div id="prayers" class="prayers" hidden></div>
           <div id="events" class="events" hidden></div>
+          <div id="stats" class="stats" hidden>
+            <div class="stats-head"><b id="stats-title"></b><span id="stats-total"></span></div>
+            <div id="stats-bars" class="stats-bars"></div>
+            <div id="stats-apps" class="stats-apps"></div>
+          </div>
         </div>
         <div id="pet-row" class="pet-row" hidden>
           <span id="pet-ico" class="pet-ico"></span>
           <span class="pet-info"><b id="pet-name"></b><span id="pet-status" class="pet-status"></span></span>
+          <button id="feed-btn" class="pet-btn feed" hidden></button>
           <button id="pet-btn" class="pet-btn"></button>
         </div>
       </div>

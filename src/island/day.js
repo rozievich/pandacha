@@ -96,7 +96,7 @@ export function createDay({ $, api, say, getSettings }) {
     render();
   }
   async function refreshWeather() {
-    if (getSettings().weather === false) { weather = null; render(); return; }
+    if (getSettings().weather === false) { weather = null; api.tell?.('weather', null); render(); return; }
     await refreshPlace();
     if (place.lat == null) return;
     try {
@@ -104,8 +104,11 @@ export function createDay({ $, api, say, getSettings }) {
       const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`)).json();
       weather = { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, night: !j.current.is_day, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]) };
     } catch { /* offline */ }
+    tellWeather();
     render();
   }
+  // the pet dresses for the weather
+  function tellWeather() { if (weather && api.tell) api.tell('weather', { temp: weather.temp, code: weather.code, night: weather.night }); }
   async function refreshEvents() {
     events = await api.events().catch(() => events);
     render();
@@ -215,6 +218,7 @@ export function createDay({ $, api, say, getSettings }) {
     start() {
       refreshPrayers(); refreshWeather(); refreshEvents();
       setInterval(refreshWeather, 20 * 60_000);
+      setInterval(tellWeather, 60_000);
       setInterval(refreshEvents, 5 * 60_000);
       setInterval(() => { if (new Date().getHours() === 0) refreshPrayers(); }, 30 * 60_000);
       setInterval(remind, 20_000);

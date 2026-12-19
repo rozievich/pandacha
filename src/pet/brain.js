@@ -39,6 +39,7 @@ const ACT_GAZE = {
   paper: (t) => ({ x: -90 + ((t * 45) % 180), y: -70 - Math.floor((t * 45) / 180) % 3 * 12 }),   // reading lines
   laptop: (t) => ({ x: Math.sin(t * 0.7) * 40, y: -110 }),
   coffee: () => ({ x: 70, y: -40 }),
+  eat: () => ({ x: 60, y: -50 }),
   lookaround: (t) => ({ x: Math.sin(t * 0.9) * 320 + (Math.sin(t * 2.3) > 0.7 ? 120 : 0), y: Math.sin(t * 0.55) * 90 }),
   think: (t) => ({ x: 110 + Math.sin(t * 0.4) * 20, y: 200 }),
 };
@@ -57,6 +58,7 @@ export class Brain {
     this.glance = null;
     this.joyK = 0; this.sadK = 0; this.angryK = 0; this.sulkK = 0; this.vanishK = 0;
     this.hitPulse = 0; this.hitSide = 1; this.ouch = 0; this.knock = 0;
+    this.music = 0;             // 0…1: how loud the music is (0 when nothing plays)
   }
 
   /** Got hit: squash, eyes squeezed shut, knocked away from the side it was hit on (-1 left, 1 right). */
@@ -159,6 +161,10 @@ export class Brain {
         const cyc = t % 4.2, sip = cyc > 2.8 ? Math.sin(((cyc - 2.8) / 1.4) * Math.PI) : 0;
         happy = 0.35 + 0.5 * sip; eyeOpen = 1 - 0.75 * sip; sy += 0.03 * sip; break;
       }
+      case 'eat': {                                             // munching
+        const chew = Math.abs(Math.sin(t * 9));
+        happy = 0.8; sy += -0.035 * chew; sx += 0.025 * chew; eyeOpen = 0.75; jig = 0.02; break;
+      }
       case 'phone': eyeOpen = 0.8; happy = Math.sin(t * 0.8) > 0.85 ? 0.8 : 0.1; break;
       case 'paper': eyeOpen = 0.85; break;
       case 'laptop':
@@ -175,7 +181,7 @@ export class Brain {
       case 'dance': {
         happy = 1; glow = 1.12; jig = 0.035;
         const beat = Math.abs(Math.sin(t * 5.2));
-        hover = beat * 8; sy += beat < 0.2 ? -0.1 : 0.04; sx += beat < 0.2 ? 0.08 : -0.02;
+        hover = beat * (8 + 9 * this.music);                     // jumps higher when the music is loud sy += beat < 0.2 ? -0.1 : 0.04; sx += beat < 0.2 ? 0.08 : -0.02;
         break;
       }
       case 'danceBig': {
@@ -190,6 +196,11 @@ export class Brain {
       case 'vanish': eyeOpen = 0.6; glow = 0.85; break;
     }
 
+    // music is playing: it nods along even when it is just standing there
+    if (this.music > 0.02 && (clip === 'idle' || clip === 'think' || clip === 'lookaround')) {
+      const beat = Math.abs(Math.sin(t * 5.2));
+      hover += beat * 3.5 * this.music; sy += (beat < 0.25 ? -0.04 : 0.015) * this.music; happy = Math.max(happy, 0.5 * this.music);
+    }
     const tired = this.fatigue.update(idle);
     this.tired += (tired - this.tired) * Math.min(1, dt * 0.5);
     if (this.tired > 0.55) eyeOpen = Math.min(eyeOpen, 1 - 0.45 * (this.tired - 0.55) / 0.45);
@@ -237,7 +248,7 @@ export class Brain {
     ease(this, 'hover', hover, 14, dt); ease(this, 'sx', sx, 12, dt); ease(this, 'sy', sy, 12, dt);
     ease(this, 'eyeOpen', eyeOpen, 22, dt); ease(this, 'eyeSize', eyeSize, 12, dt);
     ease(this, 'happy', happy, 8, dt); ease(this, 'glow', glow, 4, dt); ease(this, 'jiggle', jig, 6, dt);
-    const sway = clip === 'dance' ? Math.sin(this.t * 2.6) * 0.22 : clip === 'squats' ? 0 : 0;
+    const sway = clip === 'dance' ? Math.sin(this.t * 2.6) * 0.22 : clip === 'idle' ? Math.sin(this.t * 2.6) * 0.09 * this.music : 0;
     ease(this, 'lean', -this.gaze.x * 0.1 + sway, 6, dt);
     // a full turn in the air for the big dance
     this.spinY = clip === 'danceBig' ? ((this.t * 1.3) % 1 < 0.55 ? ((this.t * 1.3) % 1) / 0.55 * Math.PI * 2 : 0) : 0;
