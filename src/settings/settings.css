@@ -35,3 +35,10 @@ footer { display: flex; align-items: center; gap: 8px; justify-content: flex-end
 #status { margin-right: auto; color: #1d8a4d; font-size: 13px; }
 .hint { font-size: 12px; color: #6b7280; margin: 6px 2px 0; line-height: 1.4; }
 [hidden] { display: none !important; }
+
+.card .pet-name { position: static; opacity: 1; margin-top: 6px; width: 100%; box-sizing: border-box; font: inherit; font-size: 12.5px; padding: 5px 7px; border: 1px solid #d6dce6; border-radius: 8px; background: #fff; }
+.card .pet-name:focus { outline: 2px solid #1f7aff55; border-color: #1f7aff; }
+.hint { display: block; color: #6b7487; font-size: 12px; margin: 8px 0 2px; line-height: 1.35; }
+.memory { display: grid; gap: 5px; margin-top: 12px; }
+.memory small { color: #6b7487; font-size: 12px; line-height: 1.35; }
+.danger { color: #c62f2f !important; justify-self: start; }

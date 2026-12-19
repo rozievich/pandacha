@@ -16,10 +16,29 @@ pub struct Event {
 
 pub async fn fetch(url: &str) -> Result<Vec<Event>, String> {
     let url = url.trim().replacen("webcal://", "https://", 1);
-    if !url.starts_with("https://") && !url.starts_with("http://") {
+    // https only: the private iCal address is a secret
+    if !url.starts_with("https://") {
         return Err("BAD_URL".into());
     }
-    let body = reqwest::get(&url).await.map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::limited(3))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut res = client.get(&url).send().await.map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?;
+    // at most 5 MB
+    const MAX: usize = 5 * 1024 * 1024;
+    if res.content_length().unwrap_or(0) as usize > MAX {
+        return Err("TOO_BIG".into());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = res.chunk().await.map_err(|e| e.to_string())? {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() > MAX {
+            return Err("TOO_BIG".into());
+        }
+    }
+    let body = String::from_utf8_lossy(&bytes).into_owned();
     let today = Local::now().date_naive();
     Ok(events_between(&body, today, today + Duration::days(2)))
 }
@@ -113,7 +132,12 @@ fn expand(r: &Raw, lo: i64, hi: i64, out: &mut Vec<Event>) {
     let mut n = 0i64;
     let lo_day = ((lo - start) / day_ms - 8).max(0);
     let hi_day = (hi - start) / day_ms + 1;
-    for d in 0..=hi_day {
+    // an old daily repeat without COUNT: start near today instead of walking every day since then
+    let first_d = if count == i64::MAX { lo_day } else { 0 };
+    if hi_day - first_d > 20_000 {
+        return;
+    }
+    for d in first_d..=hi_day {
         let at = first + Duration::days(d);
         let s = local_ms(at);
         let occurs = if step_days % 7 == 0 && !by_day.is_empty() {

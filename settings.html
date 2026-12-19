@@ -12,12 +12,16 @@
         <h2>Personaj</h2>
         <div class="cards" role="radiogroup">
           <label class="card"><input type="radio" name="character" value="blob" />
-            <span class="swatch blob"></span><b>Bulutcha</b><small>Muloyim, mehribon. Kam arazlaydi.</small></label>
+            <span class="swatch blob"></span><b>Bulutcha</b><small>Muloyim, mehribon. Kam arazlaydi.</small>
+            <input class="pet-name" data-ch="blob" type="text" maxlength="24" placeholder="Ism bering: Bulutcha" autocomplete="off" spellcheck="false" /></label>
           <label class="card"><input type="radio" name="character" value="spark" />
-            <span class="swatch spark"></span><b>Uchqun</b><small>Sho‘x olovcha. Tez alangalanadi, tez kechiradi.</small></label>
+            <span class="swatch spark"></span><b>Uchqun</b><small>Sho‘x olovcha. Tez alangalanadi, tez kechiradi.</small>
+            <input class="pet-name" data-ch="spark" type="text" maxlength="24" placeholder="Ism bering: Uchqun" autocomplete="off" spellcheck="false" /></label>
           <label class="card"><input type="radio" name="character" value="ghost" />
-            <span class="swatch ghost"></span><b>Arvohcha</b><small>Uyatchan, sho‘x arvoh. “Buu!” deydi, arazlasa ko‘rinmay qoladi.</small></label>
+            <span class="swatch ghost"></span><b>Arvohcha</b><small>Uyatchan, sho‘x arvoh. “Buu!” deydi, arazlasa ko‘rinmay qoladi.</small>
+            <input class="pet-name" data-ch="ghost" type="text" maxlength="24" placeholder="Ism bering: Arvohcha" autocomplete="off" spellcheck="false" /></label>
         </div>
+        <small class="hint">Ism bersangiz, personaj o‘zini shu ism bilan ataydi. Chatga ismini yozsangiz («Momiq!», «Momiq, kel»), oldingizga yugurib keladi yoki orolchadan tushadi.</small>
         <label class="row">O‘lchami <input type="range" id="size" min="0.6" max="1.6" step="0.05" /><output id="size-out"></output></label>
       </section>
 
@@ -100,6 +104,12 @@
           <button type="button" id="show-key" class="ghost">Ko‘rsatish</button></div>
           <small>Kalit faqat shu kompyuterda saqlanadi. Uni console.anthropic.com saytidan olasiz. Bo‘sh qoldirsangiz, ANTHROPIC_API_KEY yoki «ant auth login» ishlatiladi.</small>
         </label>
+        <div class="stack memory">
+          <b>Xotira</b>
+          <small id="mem-info">Suhbatlar, «eslab qol» deganlaringiz va eslatmalar faqat shu kompyuterda saqlanadi.</small>
+          <small>Masalan: «Eslab qol: mushugimning ismi Momiq», «Ertaga soat 9 da onamga qo‘ng‘iroq qilishni eslat», «Nimalarni eslab qolding?», «Momiqni unut».</small>
+          <button type="button" id="mem-clear" class="ghost danger">Suhbat tarixi va xotirani o‘chirish</button>
+        </div>
       </section>
 
       <footer>

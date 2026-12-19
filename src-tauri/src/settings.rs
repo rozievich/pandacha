@@ -64,8 +64,27 @@ pub struct Settings {
     pub chase: bool,
     /// It dances when music is playing.
     pub music_dance: bool,
+    /// The names the user gave each character ("blob" → "Momiq"); empty = its own name.
+    pub names: std::collections::BTreeMap<String, String>,
     /// Last position of the pet window (physical pixels), restored on start.
     pub pos: Option<(i32, i32)>,
+}
+
+impl Settings {
+    /// What the pet and island windows get: everything but the API keys.
+    pub fn public(&self) -> Settings {
+        let mut s = self.clone();
+        s.api_key = if s.api_key.trim().is_empty() { String::new() } else { "set".into() };
+        s.gemini_key = if s.gemini_key.trim().is_empty() { String::new() } else { "set".into() };
+        s
+    }
+
+    /// The name the user gave the current character, if any (short, plain text only).
+    pub fn pet_name(&self) -> Option<String> {
+        let n: String = self.names.get(&self.character)?.chars().filter(|c| !c.is_control() && !"<>[]{}\"\\`".contains(*c)).take(24).collect();
+        let n = n.trim().to_string();
+        (!n.is_empty()).then_some(n)
+    }
 }
 
 impl Default for Settings {
@@ -100,6 +119,7 @@ impl Default for Settings {
             perch: true,
             music_dance: true,
             chase: true,
+            names: Default::default(),
             pos: None,
         }
     }
@@ -126,13 +146,16 @@ impl Store {
     }
 
     pub fn get(&self) -> Settings {
-        self.settings.lock().unwrap().clone()
+        self.settings.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn set(&self, s: Settings) {
         if let Ok(text) = serde_json::to_string_pretty(&s) {
-            let _ = std::fs::write(&self.path, text);
+            let tmp = self.path.with_extension("json.tmp");
+            if std::fs::write(&tmp, text).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.path);
+            }
         }
-        *self.settings.lock().unwrap() = s;
+        *self.settings.lock().unwrap_or_else(|e| e.into_inner()) = s;
     }
 }

@@ -40,6 +40,14 @@ You still help properly: when asked something, give a correct, useful answer.",
     }
 }
 
+/// The character's persona, with the name the user gave it.
+pub fn persona_for(s: &Settings) -> String {
+    match s.pet_name() {
+        Some(n) => format!("{}\nThe user gave you your own name: \"{n}\". That is your name now.", persona(&s.character)),
+        None => persona(&s.character).to_string(),
+    }
+}
+
 pub fn language_rule(lang: &str) -> &'static str {
     match lang {
         "ru" => "Always answer in Russian.",
@@ -48,9 +56,9 @@ pub fn language_rule(lang: &str) -> &'static str {
     }
 }
 
-fn system_prompt(s: &Settings, mood: &str, with_screen: bool) -> String {
+fn system_prompt(s: &Settings, mood: &str, with_screen: bool, extra: &str) -> String {
     format!(
-        "{persona}\n\n\
+        "{persona}{named}\n\n\
 Your words appear in a small speech bubble next to you, so keep answers short: one to three sentences, \
 at most about 60 words. Only when the user explicitly asks for detail (code, steps, a list), you may write \
 up to about 150 words. No markdown headings or tables; plain sentences, simple lists at most.\n\
@@ -58,8 +66,10 @@ up to about 150 words. No markdown headings or tables; plain sentences, simple l
 Your current mood is: {mood}. Let it colour your tone, but never refuse to help because of it.\n\
 {screen}\n\
 Start every reply with exactly one mood tag that fits how you feel after this message: \
-[happy], [sad], [angry], [sulk], [think] or [neutral]. Then the reply text.",
+[happy], [sad], [angry], [sulk], [think] or [neutral]. Then the reply text.\n{extra}",
         persona = persona(&s.character),
+        named = s.pet_name().map(|n| format!("\nThe user gave you your own name: \"{n}\". That is your name now; introduce yourself and answer to it by this name.")).unwrap_or_default(),
+        extra = extra,
         lang = language_rule(&s.language),
         mood = mood,
         screen = if with_screen {
@@ -95,9 +105,10 @@ pub async fn ask(
     history: Vec<Turn>,
     mood: String,
     screenshot_jpeg_b64: Option<String>,
+    extra: String,
 ) -> Result<Reply, String> {
     if is_gemini(&s) {
-        return ask_gemini(s, question, history, mood, screenshot_jpeg_b64).await;
+        return ask_gemini(s, question, history, mood, screenshot_jpeg_b64, extra).await;
     }
     let client = client(&s)?;
 
@@ -130,7 +141,7 @@ pub async fn ask(
     content.push(BetaContentBlockParam::text(question));
     messages.push(BetaMessageParam::user(content));
 
-    let params = build_params(&s, messages, &mood, with_screen);
+    let params = build_params(&s, messages, &mood, with_screen, &extra);
     let message = client
         .beta()
         .messages()
@@ -179,7 +190,7 @@ pub fn is_gemini(s: &Settings) -> bool {
     s.model.starts_with("gemini")
 }
 
-async fn ask_gemini(s: Settings, question: String, history: Vec<Turn>, mood: String, jpeg_b64: Option<String>) -> Result<Reply, String> {
+async fn ask_gemini(s: Settings, question: String, history: Vec<Turn>, mood: String, jpeg_b64: Option<String>, extra: String) -> Result<Reply, String> {
     let mut contents = Vec::new();
     for turn in history.iter().rev().take(12).rev() {
         if turn.text.trim().is_empty() {
@@ -198,13 +209,13 @@ async fn ask_gemini(s: Settings, question: String, history: Vec<Turn>, mood: Str
     }
     parts.push(gemini::text(&question));
     contents.push(gemini::turn("user", parts));
-    let text = gemini::generate(&s.gemini_key, &s.model, &system_prompt(&s, &mood, with_screen), contents, 4000).await?;
+    let text = gemini::generate(&s.gemini_key, &s.model, &system_prompt(&s, &mood, with_screen, &extra), contents, 4000).await?;
     Ok(parse(&text))
 }
 
-fn build_params(s: &Settings, messages: Vec<BetaMessageParam>, mood: &str, with_screen: bool) -> MessageCreateParams {
+fn build_params(s: &Settings, messages: Vec<BetaMessageParam>, mood: &str, with_screen: bool, extra: &str) -> MessageCreateParams {
     MessageCreateParams::new(s.model.clone(), messages, 4000)
-        .system(system_prompt(&s, &mood, with_screen))
+        .system(system_prompt(&s, &mood, with_screen, extra))
         // A chat bubble needs a quick answer.
         .output_config(BetaOutputConfig::new().effort(BetaEffortLevel::Low))
         // If a safety classifier declines, the API retries on a fallback model by itself.
@@ -234,7 +245,7 @@ mod tests {
             )),
             BetaContentBlockParam::text("Bu nima?"),
         ];
-        let p = build_params(&s, vec![BetaMessageParam::user(content)], "idle", true);
+        let p = build_params(&s, vec![BetaMessageParam::user(content)], "idle", true, "");
         let json = serde_json::to_string_pretty(&p).unwrap();
         println!("{json}");
         assert!(json.contains("\"data\": \"QUJD\""));

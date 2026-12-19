@@ -76,7 +76,7 @@ export function createDay({ $, api, say, getSettings }) {
     const key = `geo:${city}`;
     const cached = localStorage.getItem(key);
     if (cached) return JSON.parse(cached);
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`, { signal: AbortSignal.timeout(15000) });
     const j = await r.json();
     const g = j.results?.[0];
     if (!g) return null;
@@ -101,7 +101,7 @@ export function createDay({ $, api, say, getSettings }) {
     if (place.lat == null) return;
     try {
       const q = new URLSearchParams({ latitude: place.lat, longitude: place.lon, current: 'temperature_2m,weather_code,is_day', daily: 'temperature_2m_max,temperature_2m_min', timezone: 'auto', forecast_days: '1' });
-      const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`)).json();
+      const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(15000) })).json();
       weather = { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, night: !j.current.is_day, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]) };
     } catch { /* offline */ }
     tellWeather();

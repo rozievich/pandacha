@@ -22,6 +22,7 @@ const chat = document.getElementById('chat');
 const input = document.getElementById('chat-input');
 const screenBtn = document.getElementById('screen-btn');
 
+addEventListener('securitypolicyviolation', (e) => platform.log(`CSP pet: ${e.violatedDirective} ${e.blockedURI}`));
 // ---------- scene
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -202,9 +203,38 @@ function speak(msg) {
   speechSynthesis.speak(u);
 }
 
+// ---------- its name: the user can give each character one, and call it by that name
+function petName() {
+  const n = (settings?.names?.[mood.character] || '').trim();
+  return n || null;
+}
+const norm = (t) => t.toLowerCase().replace(/[‘’ʼ`']/g, "'").replace(/[!?.,:;…)(\-—"«»]+/g, ' ').replace(/\s+/g, ' ').trim();
+const COME = ['kel', 'bu yoqqa kel', 'bu yerga kel', 'qayerdasan', 'qanisan', 'chiq', 'tush', 'yonimga kel', 'come', 'come here', 'here',
+  'where are you', 'иди сюда', 'иди', 'сюда', 'где ты', 'ко мне', 'бери', 'hoy', 'hey', 'salom', 'привет', 'hi'];
+/** "Momiq!" or "Momiq, kel" → it comes (down from the island, or runs to the cursor). Anything longer goes to the AI. */
+function isCall(q) {
+  const n = petName();
+  if (!n) return false;
+  const t = norm(q), name = norm(n);
+  if (!t.startsWith(name) && !t.endsWith(name)) return false;
+  const rest = (t.startsWith(name) ? t.slice(name.length) : t.slice(0, t.length - name.length)).trim();
+  return rest === '' || COME.includes(rest);
+}
+function answerCall() {
+  mood.attention();
+  if (trip?.phase === 'inside') { callPet(); return; }
+  if (trip || held || flight) return;
+  comeHere = true;
+  chasing = true;
+  cursorMovedAt = performance.now();
+  brain.hop();
+  setTimeout(() => { if (comeHere && !chasing) { comeHere = false; say(mood.actLine('here'), { seconds: 2.5 }); } }, 400);
+}
+
 async function send() {
   const q = input.value.trim();
   if (!q) return;
+  if (isCall(q)) { input.value = ''; closeChat(); answerCall(); return; }
   input.value = '';
   const withScreen = screenOn;
   setScreen(false);
@@ -451,11 +481,12 @@ window.__companion = { quipNow: () => { nextQuip = 0; return companionTick(); },
 let focusing = false;
 if (isTauri) {
   import('@tauri-apps/api/event').then(({ listen }) => listen('pet-say', (e) => {
-    const { text: msg, mood: m, focus } = e.payload || {};
+    const { text: msg, mood: m, focus, remind } = e.payload || {};
     if (typeof focus === 'boolean') focusing = focus;
-    if (!msg || chatOpen) return;
+    if (!msg || (chatOpen && !remind)) return;
     if (m) mood.replied(m, msg.length); else brain.hop();
-    say(msg, { seconds: Math.min(14, 5 + msg.length * 0.06), important: true });
+    if (remind) { mood.asleep = false; brain.startle(); }
+    say(msg, { seconds: remind ? 20 : Math.min(14, 5 + msg.length * 0.06), important: true });
     speak(msg);
   }));
 }
@@ -489,7 +520,7 @@ function saveVisit() {
 function petState() {
   const where = !trip ? 'desk' : trip.phase === 'inside' || trip.phase === 'shake' ? 'island' : 'travel';
   const grudgeLeft = visit?.grudgeUntil ? Math.max(0, Math.round((visit.grudgeUntil - Date.now()) / 1000)) : 0;
-  return { character: mood.character, where, offended: !!visit?.offended && grudgeLeft > 0, grudgeLeft, hungry: isHungry() };
+  return { character: mood.character, where, offended: !!visit?.offended && grudgeLeft > 0, grudgeLeft, hungry: isHungry(), name: petName() };
 }
 /** The island's "call" button, or a click on the pet peeking out of the island. */
 function callPet() {
@@ -847,13 +878,14 @@ setInterval(() => {
 // ---------- it runs after the mouse cursor (like NotchIsland's Bulutcha): not onto it, it stops a
 // little short and looks at it; a comfortable trot, quicker when the cursor is far
 let chasing = false;
+let comeHere = false;       // called by its name: it runs to the cursor and answers
 let cursorSeen = { x: 0, y: 0 }, cursorMovedAt = 0;
 function chase(dt, clip, now) {
   const c = platform.cursor;
   if (Math.hypot(c.x - cursorSeen.x, c.y - cursorSeen.y) > 3 * platform.scale) { cursorSeen = { x: c.x, y: c.y }; cursorMovedAt = now; }
   const free = isTauri && platform.area && settings?.chase !== false && mood.wander && !trip && !hop && !held && !flight && !chatOpen && !down
-    && (clip === 'idle' || clip === 'walk' || ACTIVITY_CLIPS.has(clip)) && speakingUntil < now;
-  if (!free) { chasing = false; return 0; }
+    && (clip === 'idle' || clip === 'walk' || ACTIVITY_CLIPS.has(clip) || (comeHere && !mood.asleep)) && (speakingUntil < now || comeHere);
+  if (!free) { chasing = false; comeHere = false; return 0; }
   const k = platform.scale, a = platform.area;
   if (c.x < a.x || c.x > a.x + a.w || c.y < a.y - 80 * k || c.y > a.y + a.h + 80 * k) { chasing = false; return 0; }   // another screen
   const dx = (c.x - (platform.pos.x + (innerWidth * k) / 2)) / k;      // CSS px from the pet to the cursor
@@ -861,7 +893,11 @@ function chase(dt, clip, now) {
   if (!chasing) {
     if (dist > 200 && now - cursorMovedAt < 500) chasing = true; else return 0;
   }
-  if (dist < 100 || now - cursorMovedAt > 5000) { chasing = false; platform.savePosition(); return 0; }
+  if (dist < 100 || now - cursorMovedAt > (comeHere ? 15000 : 5000)) {
+    chasing = false; platform.savePosition();
+    if (comeHere) { comeHere = false; brain.hop(); say(mood.actLine('here'), { seconds: 2.5 }); }
+    return 0;
+  }
   const speed = Math.min(210, 95 + dist * 0.3);                        // CSS px / s
   const move = dir * Math.min(speed * dt, dist - 100);
   if (perch) {                                                         // not off the window's edge
@@ -1024,6 +1060,7 @@ if (dev.leave) {                                                  // testing aid
   }, 1600);
 }
 forcedClip = params.get('clip') || dev.clip;
+if (isTauri) invoke('chat_history').then((h) => { history = (h || []).map((t) => ({ role: t.role, text: t.text })).slice(-12); }).catch(() => {});
 applySettings({ ...s, character: dev.character || s.character, size: +(params.get('size') || s.size) });
 if (params.get('wear')) {                                         // preview: ?wear=umbrella,scarf,santa
   const list = params.get('wear').split(',');
@@ -1050,4 +1087,4 @@ if (dev.snapshot) {
     platform.devSnapshot(canvas.toDataURL('image/png'));
   }, 2500);
 }
-window.__pet = { mood, brain, say, feed, care, health, onMusic, hit: hitPet, setClip: (c) => { forcedClip = c; }, trip: () => startTrip(), props: () => props };
+window.__pet = { mood, brain, say, feed, isCall, setSettings: (x) => applySettings({ ...settings, ...x }), care, health, onMusic, hit: hitPet, setClip: (c) => { forcedClip = c; }, trip: () => startTrip(), props: () => props };

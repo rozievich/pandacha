@@ -235,6 +235,7 @@ export const appText = (lang) => (LINES[lang] || LINES.uz).app;
 // what the pets may say when they start doing something by themselves, and around island trips
 export const ACT_LINES = {
   uz: {
+    here: ['Labbay! 😊', 'Shu yerdaman!', 'Keldim! Nima qilamiz?'],
     music: ['Ooo, zo‘r qo‘shiq! 🎵', 'Bu qo‘shiqqa raqs tushaman! 🎶', 'Ovozini ko‘taring! 🎧'],
     perchUp: ['Hop! Bu yerdan yaxshi ko‘rinar ekan 👀', 'Oynangiz tepasida o‘tirsam maylimi?', 'Tepadan salom! 👋'],
     perchDown: ['Hop! Pastga tushdim', 'Yerda ham yaxshi'],
@@ -257,6 +258,7 @@ export const ACT_LINES = {
     back: ['Qaytdim! 🪂', 'Wiii! Yana shu yerdaman'], found: ['Topdingiz! 👀'], hello: ['Salom! 🪂'],
   },
   ru: {
+    here: ['Да-да! 😊', 'Я здесь!'],
     music: ['О, классная песня! 🎵', 'Под это я танцую! 🎶'],
     perchUp: ['Хоп! Отсюда лучше видно 👀', 'Посижу на вашем окне?'],
     perchDown: ['Хоп! Спустился'],
@@ -277,6 +279,7 @@ export const ACT_LINES = {
     tripGo: ['Слетаю в гости к островку! 🚀'], back: ['Я вернулся! 🪂'], found: ['Нашли! 👀'], hello: ['Привет! 🪂'],
   },
   en: {
+    here: ['Yes? 😊', 'I’m here!'],
     music: ['Ooh, great song! 🎵', 'I’m dancing to this one! 🎶'],
     perchUp: ['Hop! The view is better from here 👀', 'Mind if I sit on your window?'],
     perchDown: ['Hop! Back down'],

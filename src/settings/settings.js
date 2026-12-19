@@ -18,7 +18,22 @@ function fill(s) {
     else el.value = s[f] ?? '';
   }
   $('size-out').textContent = `${Math.round(s.size * 100)}%`;
+  for (const el of document.querySelectorAll('.pet-name')) el.value = s.names?.[el.dataset.ch] || '';
+  memInfo();
 }
+async function memInfo() {
+  if (!isTauri) return;
+  const [chats, facts, rem] = await invoke('memory_counts').catch(() => [0, 0, 0]);
+  $('mem-info').textContent = `Saqlangan: ${chats} ta suhbat, ${facts} ta eslab qolingan narsa, ${rem} ta eslatma. Hammasi faqat shu kompyuterda.`;
+}
+$('mem-clear').addEventListener('click', async () => {
+  if (!confirm('Suhbat tarixi, eslab qolingan narsalar va eslatmalar butunlay o‘chiriladi. Davom etasizmi?')) return;
+  if (isTauri) await invoke('memory_clear').catch(() => {});
+  memInfo();
+  $('status').textContent = 'Xotira tozalandi ✓';
+});
+// typing in a name field shouldn't pick that card
+for (const el of document.querySelectorAll('.pet-name')) el.addEventListener('click', (e) => e.preventDefault());
 
 function read() {
   const s = { ...current };
@@ -27,6 +42,8 @@ function read() {
     const el = $(f);
     s[f] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseFloat(el.value) : el.type === 'number' ? Math.round(+el.value || 25) : el.value.trim();
   }
+  s.names = {};
+  for (const el of document.querySelectorAll('.pet-name')) { const v = el.value.trim(); if (v) s.names[el.dataset.ch] = v; }
   return s;
 }
 

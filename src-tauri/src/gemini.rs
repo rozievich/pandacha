@@ -31,9 +31,13 @@ pub fn request_body(system: &str, contents: &[Value], max_tokens: u32) -> Value 
     })
 }
 
+fn client() -> reqwest::Client {
+    reqwest::Client::builder().timeout(std::time::Duration::from_secs(60)).build().unwrap_or_default()
+}
+
 async fn post(key: &str, model: &str, body: &Value) -> Result<(u16, String), String> {
     let url = format!("{BASE}/models/{model}:generateContent");
-    let res = reqwest::Client::new()
+    let res = client()
         .post(url)
         .header("x-goog-api-key", key)
         .header("content-type", "application/json")
@@ -48,7 +52,7 @@ async fn post(key: &str, model: &str, body: &Value) -> Result<(u16, String), Str
 
 /// The newest stable Flash (or Pro) model this key may call, from the model list.
 async fn discover(key: &str, family: &str) -> Option<String> {
-    let res = reqwest::Client::new()
+    let res = client()
         .get(format!("{BASE}/models?pageSize=200"))
         .header("x-goog-api-key", key)
         .send()

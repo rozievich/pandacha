@@ -9,6 +9,8 @@ import { createDay } from './day.js';
 import './island.css';
 
 const isTauri = '__TAURI_INTERNALS__' in window;
+// a blocked request or script shows up in the app's log (stderr), not silently
+addEventListener('securitypolicyviolation', (e) => { if (isTauri) invoke('dev_log', { msg: `CSP island: ${e.violatedDirective} ${e.blockedURI}` }).catch(() => {}); });
 const $ = (id) => document.getElementById(id);
 const island = $('island');
 
@@ -140,7 +142,7 @@ function showPet(st) {
   $('pet-row').hidden = false;
   $('pet-ico').innerHTML = PET_ICON[st.character] || PET_ICON.blob;
   $('pet-ico').style.setProperty('--pet-c', (PEEK[st.character] || PEEK.blob)[0]);
-  $('pet-name').textContent = T.names[st.character] || T.names.blob;
+  $('pet-name').textContent = st.name || T.names[st.character] || T.names.blob;
   const status = $('pet-status');
   status.className = 'pet-status';
   if (st.where === 'island' && st.offended) {
@@ -303,9 +305,9 @@ async function loadLyrics(m) {
   if (m.duration) q.set('duration', String(Math.round(m.duration)));
   let found = null;
   try {
-    let r = await fetch(`https://lrclib.net/api/get?${q}`);
+    let r = await fetch(`https://lrclib.net/api/get?${q}`, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) {
-      r = await fetch(`https://lrclib.net/api/search?${new URLSearchParams({ track_name: m.title, artist_name: m.artist })}`);
+      r = await fetch(`https://lrclib.net/api/search?${new URLSearchParams({ track_name: m.title, artist_name: m.artist })}`, { signal: AbortSignal.timeout(15000) });
       const list = r.ok ? await r.json() : [];
       found = list.find((x) => x.syncedLyrics) || list[0] || null;
     } else {
